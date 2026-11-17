@@ -46,6 +46,9 @@
 
 	$: item = card;
 	$: currentMode = $quiz.currentMode;
+	// AnswerInput stores 'multiple-choice' while the enum value is 'multiplechoice'; accept both.
+	$: isMultipleChoiceQuestion =
+		item?.answerType === AnswerType.MULTIPLE_CHOICE || item?.answerType === 'multiple-choice';
 
 	$: if (item?.id && item.id !== lastId) {
 		if (lastId !== null) {
@@ -253,17 +256,13 @@
 </script>
 
 <div class="answerbox mt-2" role="group" on:keydown={handleKeydown}>
-	{#if currentMode === 'TRUE_FALSE'}
-		<div
-			class="choice-grid"
-			class:viewport-anchored={viewportBottom !== null}
-			style:top={viewportBottom === null ? undefined : `${viewportBottom}px`}
-		>
-			{#each getMultipleChoiceOptions(2) as choice}
+	{#if isMultipleChoiceQuestion}
+		<div class="multiple-choice-inputs">
+			{#each item.answers || [] as choice}
 				<button
 					type="button"
-					class={getChoiceClass(choice)}
-					on:click={() => handleMultipleChoiceClick(choice)}
+					class="choice-option"
+					on:click={() => handleSavedChoiceClick(choice)}
 					disabled={isLockedIn}
 				>
 					{choice}
@@ -287,13 +286,17 @@
 				</button>
 			{/each}
 		</div>
-	{:else if item.answerType === AnswerType.MULTIPLE_CHOICE}
-		<div class="multiple-choice-inputs">
-			{#each item.answers || [] as choice}
+	{:else if currentMode === 'TRUE_FALSE'}
+		<div
+			class="choice-grid"
+			class:viewport-anchored={viewportBottom !== null}
+			style:top={viewportBottom === null ? undefined : `${viewportBottom}px`}
+		>
+			{#each getMultipleChoiceOptions(2) as choice}
 				<button
 					type="button"
-					class="choice-option"
-					on:click={() => handleSavedChoiceClick(choice)}
+					class={getChoiceClass(choice)}
+					on:click={() => handleMultipleChoiceClick(choice)}
 					disabled={isLockedIn}
 				>
 					{choice}
