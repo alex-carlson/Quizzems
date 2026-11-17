@@ -184,6 +184,7 @@
 					{card}
 					{i}
 					isActive={i === activeCardIndex}
+					on:activate={() => setActiveCard(i)}
 					on:click={() => setActiveCard(i)}
 					on:focus={() => setActiveCard(i)}
 					on:correctAnswer={onCorrectAnswer}

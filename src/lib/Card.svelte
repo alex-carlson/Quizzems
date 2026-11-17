@@ -70,6 +70,10 @@
 		scrollToIndex(i);
 	}
 
+	function handlePointerDown() {
+		dispatch('activate');
+	}
+
 	onDestroy(() => {
 		clearTimeout(validationTimeout);
 	});
@@ -81,6 +85,7 @@
 		data-card-index={i}
 		role="button"
 		tabindex="0"
+		on:pointerdown={handlePointerDown}
 		on:click
 		on:focus={handleFocus}
 		on:keydown={(e) => currentMode === 'FLASH_CARDS' && e.key === 'Enter'}
