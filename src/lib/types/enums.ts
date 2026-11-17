@@ -45,6 +45,7 @@ export function toQuestionType(value: string | undefined | null): QuestionType {
 }
 
 export function toAnswerType(value: string | undefined | null): AnswerType {
+    if (value === 'multiple-choice') return AnswerType.MULTIPLE_CHOICE; // Value used by the upload form
     if (!value || !isValidAnswerType(value)) {
         return AnswerType.SINGLE; // Default fallback
     }

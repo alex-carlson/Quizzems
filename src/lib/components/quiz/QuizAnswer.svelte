@@ -1,7 +1,7 @@
 <script>
 	import { createEventDispatcher, onMount } from 'svelte';
 	import { quiz } from '$store/quiz';
-	import { AnswerType } from '$lib/types/enums';
+	import { AnswerType, toAnswerType } from '$lib/types/enums';
 	import { areStringsClose } from '$lib/api/utils';
 	import Fa from 'svelte-fa';
 	import { faFlag, faLightbulb } from '@fortawesome/free-solid-svg-icons';
@@ -46,9 +46,8 @@
 
 	$: item = card;
 	$: currentMode = $quiz.currentMode;
-	// AnswerInput stores 'multiple-choice' while the enum value is 'multiplechoice'; accept both.
 	$: isMultipleChoiceQuestion =
-		item?.answerType === AnswerType.MULTIPLE_CHOICE || item?.answerType === 'multiple-choice';
+		toAnswerType(item?.answerType ?? item?.answer_type) === AnswerType.MULTIPLE_CHOICE;
 
 	$: if (item?.id && item.id !== lastId) {
 		if (lastId !== null) {
@@ -131,6 +130,25 @@
 		return normalizeAnswer(item.answer);
 	}
 
+	function parseChoices(value) {
+		const list = Array.isArray(value) ? value : String(value ?? '').split(',');
+		return list.map((v) => String(v).trim()).filter(Boolean);
+	}
+
+	function getSavedChoices() {
+		const fromAnswers = parseChoices(item.answers);
+		return fromAnswers.length ? fromAnswers : parseChoices(item.answer);
+	}
+
+	function activeCorrectAnswers() {
+		if (!isMultipleChoiceQuestion) return getCorrectAnswer();
+		const choices = getSavedChoices();
+		const index = item.correctAnswerIndex;
+		if (Number.isInteger(index) && choices[index] !== undefined) return [choices[index]];
+		const stored = parseChoices(item.answer);
+		return stored.length === 1 ? stored : [];
+	}
+
 	function getMultipleChoiceOptions(count = 2) {
 		if (!item) return [];
 		if (optionsCacheMap.has(item.id)) return optionsCacheMap.get(item.id);
@@ -151,20 +169,10 @@
 
 	function handleMultipleChoiceClick(choice) {
 		if (isLockedIn) return;
-		const correct = getCorrectAnswer();
-		const isCorrect = correct.some((c) => normalize(choice) === normalize(c));
+		const isCorrect = activeCorrectAnswers().some((c) => normalize(choice) === normalize(c));
 		isLockedIn = true;
 		selectedChoice = choice;
 		isCorrectChoice = isCorrect;
-		updateCard({ revealed: true, userAnswer: choice, isCorrect });
-		dispatch('choiceAnswered');
-	}
-
-	function handleSavedChoiceClick(choice) {
-		if (isLockedIn) return;
-		isLockedIn = true;
-		const correct = getCorrectAnswer();
-		const isCorrect = correct.some((c) => normalize(choice) === normalize(c));
 		updateCard({ revealed: true, userAnswer: choice, isCorrect });
 		dispatch('choiceAnswered');
 	}
@@ -188,7 +196,7 @@
 
 	function getChoiceClass(choice) {
 		if (!isLockedIn && selectedChoice === null) return 'choice-option';
-		const correct = getCorrectAnswer();
+		const correct = activeCorrectAnswers();
 		const isCorrect = correct.some((c) => normalize(choice) === normalize(c));
 		if (isLockedIn && isCorrect) return 'choice-option correct';
 		if (choice === selectedChoice && !isCorrectChoice) return 'choice-option incorrect';
@@ -257,12 +265,16 @@
 
 <div class="answerbox mt-2" role="group" on:keydown={handleKeydown}>
 	{#if isMultipleChoiceQuestion}
-		<div class="multiple-choice-inputs">
-			{#each item.answers || [] as choice}
+		<div
+			class="choice-grid"
+			class:viewport-anchored={viewportBottom !== null}
+			style:top={viewportBottom === null ? undefined : `${viewportBottom}px`}
+		>
+			{#each getSavedChoices() as choice}
 				<button
 					type="button"
-					class="choice-option"
-					on:click={() => handleSavedChoiceClick(choice)}
+					class={getChoiceClass(choice)}
+					on:click={() => handleMultipleChoiceClick(choice)}
 					disabled={isLockedIn}
 				>
 					{choice}
