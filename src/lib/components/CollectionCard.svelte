@@ -239,6 +239,7 @@
 		justify-content: center;
 	}
 	.card-image {
+		position: relative;
 		width: 100%;
 		aspect-ratio: 5 / 4;
 		min-height: 120px;
@@ -249,6 +250,11 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
+	}
+	/* Keep the thumbnail's natural aspect ratio from driving card height in the row layout. */
+	.card-image :global(.enhanced-image-wrapper) {
+		position: absolute;
+		inset: 0;
 	}
 	.card-main {
 		display: flex;
