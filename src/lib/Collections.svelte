@@ -29,6 +29,7 @@
 	let isLoading = false; // Start as false, will be set to true when actually loading
 	let isCollapsed = true;
 	let hasInitialized = false;
+	let hasLoadedCollections = false;
 	let windowWidth = 0;
 	let searchTerm = '';
 	let currentPage = 1;
@@ -115,9 +116,11 @@
 			} else {
 				fetchedCollections = [];
 			}
+			hasLoadedCollections = true;
 		} catch (err) {
 			console.error('Error loading collections:', err);
 			fetchedCollections = [];
+			hasLoadedCollections = true;
 		} finally {
 			isLoading = false;
 		}
@@ -130,7 +133,12 @@
 		}
 
 		// Use passed collections or fetched collections
-		const sourceCollections = collections.length > 0 ? collections : fetchedCollections;
+		const sourceCollections =
+			sortmode === 'random' && hasLoadedCollections
+				? fetchedCollections
+				: collections.length > 0
+					? collections
+					: fetchedCollections;
 		return [...sourceCollections];
 	})();
 
