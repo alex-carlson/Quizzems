@@ -4,12 +4,13 @@
 	export let count = 10; // Default number of tags to fetch
 	export let centered = false; // Whether to center the tags
 	export let list = false;
+	export let tags = [];
 
-	let tags = [];
-	let loading = true;
+	let loading = tags.length === 0;
 
 	// on mount, fetch tags from the API
 	onMount(async () => {
+		if (tags.length) return;
 		try {
 			tags = (await fetchTags(count)) || [];
 		} catch (error) {

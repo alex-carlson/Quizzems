@@ -7,17 +7,21 @@
 	import { Fa } from 'svelte-fa';
 	import { faMinus } from '@fortawesome/free-solid-svg-icons';
 	import { goto } from '$app/navigation';
-	let collections = [];
-	let filteredCollections = [];
+	export let data;
+	let collections = data.collections;
+	let filteredCollections = data.collections;
 	let page = 1;
 	let sortOption = 'date';
 	let sortOrder = 'desc';
 	let filterText = '';
 	let itemsPerPage = 20;
-	let totalPages = 0;
-	let totalCount = 0;
-	let isLoading = true;
+	let totalPages = data.totalPages;
+	let totalCount = data.totalCount;
+	let isLoading = data.collections.length === 0;
 	let selection = [];
+	const title = 'Explore Trivia Quizzes | Quizzems';
+	const description =
+		'Discover and practice free trivia quizzes across a variety of topics on Quizzems.';
 
 	function getLastModifiedValue(collection) {
 		return collection?.last_modified || 0;
@@ -45,7 +49,11 @@
 		isLoading = true;
 		try {
 			const response = await fetchPaginatedPublicCollections(
-				pageNum, limit, sortMode, sortOrder, filterText
+				pageNum,
+				limit,
+				sortMode,
+				sortOrder,
+				filterText
 			);
 
 			if (response && response.collections) {
@@ -195,12 +203,18 @@
 		window.location.href = `/mix?ids=${query}`;
 	}
 
-	onMount(async () => {
-		document.title = 'Explore';
-		isLoading = true;
-		await fetchPaginatedCollections(1, itemsPerPage, sortOption, sortOrder, filterText);
+	onMount(() => {
+		if (!collections.length)
+			fetchPaginatedCollections(1, itemsPerPage, sortOption, sortOrder, filterText);
 	});
 </script>
+
+<svelte:head>
+	<title>{title}</title>
+	<meta name="description" content={description} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={description} />
+</svelte:head>
 
 <div class="container mt-3">
 	<h1>Explore</h1>
@@ -235,11 +249,7 @@
 					</li>
 				{/each}
 			</ul>
-			<button
-				on:click|preventDefault={handlePlaySelected}
-			>
-				Play Selected
-			</button>
+			<button on:click|preventDefault={handlePlaySelected}> Play Selected </button>
 		</div>
 	{/if}
 	<div class="list grid">

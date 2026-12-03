@@ -1,10 +1,15 @@
 <script>
-	import { onMount } from 'svelte';
-
-	onMount(() => {
-		document.title = 'About Quizzems';
-	});
+	const title = 'About Quizzems | Free Bar Trivia Quizzes';
+	const description =
+		'Learn about Quizzems, a free platform for creating, sharing, and practicing bar trivia quizzes.';
 </script>
+
+<svelte:head>
+	<title>{title}</title>
+	<meta name="description" content={description} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={description} />
+</svelte:head>
 
 <div class="about">
 	<div class="container align-left white py-3">

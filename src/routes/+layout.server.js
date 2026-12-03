@@ -1,20 +1,17 @@
-// src/routes/+layout.server.js
+import { absoluteSiteUrl, pageCanonical } from '$lib/server/seo.js';
+
 export const ssr = true;
 
-export async function load({ data }) {
-    // If the page provides its own meta, use it directly
-    if (data?.meta) {
-        return { meta: data.meta };
-    }
-    // Otherwise, use defaults
-    return {
-        meta: {
-            title: 'Quizzems - Bar Trivia with Attitude',
-            description: 'Make your brain bigger and smarter, fight your friends! Waste an afternoon.',
-            image: '/ogimage.jpg',
-            url: 'https://quizzems.com',
-            siteName: 'Quizzems',
-            themeColor: '#6F1D1B'
-        }
-    };
+export function load({ url }) {
+	return {
+		meta: {
+			title: 'Quizzems - Bar Trivia with Attitude',
+			description:
+				'Practice bar trivia with free quizzes across a variety of topics. Create, share, and play trivia with friends.',
+			image: absoluteSiteUrl('/ogimage.jpg'),
+			url: pageCanonical(url),
+			siteName: 'Quizzems',
+			themeColor: '#6F1D1B'
+		}
+	};
 }

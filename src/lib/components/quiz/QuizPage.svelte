@@ -24,17 +24,9 @@
 	} from '$lib/api/db';
 
 	// Destructure page data with fallbacks
-	$: ({
-		category,
-		collectionId,
-		author,
-		thumbnail,
-		thumbnails,
-		authors,
-		timesPlayed,
-		meta
-	} = data || {});
-	
+	$: ({ category, collectionId, author, thumbnail, thumbnails, authors, timesPlayed, meta } =
+		data || {});
+
 	let timer = 0;
 	let interval = null;
 	let loading = true;
@@ -440,9 +432,26 @@
 			state.showModal = false;
 		}}
 	/>
+	{#if !state.quizStarted && data?.seoQuestions?.length}
+		<section class="container white mb-3" aria-labelledby="sample-questions-heading">
+			<h2 id="sample-questions-heading">Sample questions</h2>
+			<ol>
+				{#each data.seoQuestions as question}
+					<li>{question}</li>
+				{/each}
+			</ol>
+		</section>
+	{/if}
 	{#if !state.quizStarted}
 		<div class="white padding rounded m-3">
-			<QuizHeader collectionName={category} {author} authorSlug={slugify(author)} {thumbnail} {thumbnails} {authors} />
+			<QuizHeader
+				collectionName={category}
+				{author}
+				authorSlug={slugify(author)}
+				{thumbnail}
+				{thumbnails}
+				{authors}
+			/>
 			{#if offlineError}
 				<div class="alert alert-warning">{offlineError}</div>
 			{/if}
@@ -522,13 +531,18 @@
 				style="display:flex; justify-content:space-between; align-items:center; padding:0 1rem; gap: 1rem;"
 			>
 				<div style="flex:1;"></div>
-				<div style="margin:0; text-align:center; flex:1; color: white; text-shadow: -1px -1px 0 #000,  1px -1px 0 #000, -1px  1px 0 #000, 1px  1px 0 #000; solid 2px black;  padding: 0.5rem 1rem; border-radius: 4px; display: inline-block; font-size: 3rem; font-weight: bold;">
+				<div
+					style="margin:0; text-align:center; flex:1; color: white; text-shadow: -1px -1px 0 #000,  1px -1px 0 #000, -1px  1px 0 #000, 1px  1px 0 #000; solid 2px black;  padding: 0.5rem 1rem; border-radius: 4px; display: inline-block; font-size: 3rem; font-weight: bold;"
+				>
 					{Array.isArray(cards) ? cards.filter((c) => c.isCorrect).length : 0}/{Array.isArray(cards)
 						? cards.length
 						: 0}
 				</div>
 				{#if !state.isPractice}
-					<div class="timer" style="margin:0; text-align:center; flex:1; color: white; text-shadow: -1px -1px 0 #000,  1px -1px 0 #000, -1px  1px 0 #000, 1px  1px 0 #000; solid 2px black;  padding: 0.5rem 1rem; border-radius: 4px; display: inline-block; font-size: 3rem; font-weight: bold;">
+					<div
+						class="timer"
+						style="margin:0; text-align:center; flex:1; color: white; text-shadow: -1px -1px 0 #000,  1px -1px 0 #000, -1px  1px 0 #000, 1px  1px 0 #000; solid 2px black;  padding: 0.5rem 1rem; border-radius: 4px; display: inline-block; font-size: 3rem; font-weight: bold;"
+					>
 						{Math.floor(timer / 60)}:{String(timer % 60).padStart(2, '0')}
 					</div>
 				{:else}

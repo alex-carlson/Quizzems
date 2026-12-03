@@ -2,6 +2,7 @@
 	import { formatTimestamp } from '$lib/api/utils.js';
 	import { goto } from '$app/navigation';
 	import { fetchUser } from '$lib/api/user';
+	import { slugify } from '$lib/api/utils.js';
 	import { addToast } from '$store/toast';
 	import { createEventDispatcher } from 'svelte';
 	import LazyLoadImage from '$lib/LazyLoadImage.svelte';
@@ -16,8 +17,27 @@
 	} from '@fortawesome/free-solid-svg-icons';
 	import Fa from 'svelte-fa';
 
+	/**
+	 * @typedef {{
+	 *   id: string | number,
+	 *   slug: string,
+	 *   tags?: string,
+	 *   author_public_id?: string,
+	 *   author_id?: string,
+	 *   profiles?: { username_slug?: string, username?: string, public_id?: string } | null,
+	 *   category: string,
+	 *   items_length: number,
+	 *   thumbnail_url?: string,
+	 *   created_at?: string,
+	 *   times_played?: number,
+	 *   private?: boolean
+	 * }} QuizCollection
+	 */
+
+	/** @type {QuizCollection | null} */
 	export let collection = null;
 	export let selected = false;
+	/** @type {((collection: QuizCollection) => unknown) | null} */
 	export let onNavigate = null;
 	export let showTags = false;
 	export let showAuthor = false;
@@ -31,8 +51,19 @@
 	let isNavigating = false;
 
 	$: tagCount = collection?.tags ? collection.tags.split(',').length : 0;
+	$: authorSlug =
+		collection?.profiles?.username_slug ||
+		(collection?.profiles?.username ? slugify(collection.profiles.username) : '') ||
+		collection?.author_public_id ||
+		collection?.author_id;
+	$: quizHref =
+		authorSlug && collection?.slug
+			? `/quiz/${encodeURIComponent(authorSlug)}/${encodeURIComponent(collection.slug)}`
+			: '#';
 
 	async function defaultGotoPageWithState(author_id, slug) {
+		const currentCollection = collection;
+		if (!currentCollection) return;
 		let author_slug;
 		try {
 			const user = await fetchUser(author_id);
@@ -41,17 +72,21 @@
 			console.error('Error fetching user for navigation:', error);
 			author_slug = 'unknown-author';
 		}
-		await goto(`/quiz/${author_slug}/${slug}`, { state: { collectionId: collection.id } });
+		await goto(`/quiz/${author_slug}/${slug}`, {
+			state: { collectionId: currentCollection.id }
+		});
 	}
 
 	async function handleNavigation() {
+		const currentCollection = collection;
+		if (!currentCollection) return;
 		if (isNavigating) return;
 		isNavigating = true;
 		try {
 			if (onNavigate) {
-				await onNavigate(collection);
+				await onNavigate(currentCollection);
 			} else {
-				await defaultGotoPageWithState(collection.author_public_id, collection.slug);
+				await defaultGotoPageWithState(currentCollection.author_public_id, currentCollection.slug);
 			}
 		} catch (error) {
 			console.error('Error opening quiz:', error);
@@ -62,6 +97,7 @@
 	}
 
 	function handleSelectionToggle() {
+		if (!collection) return;
 		dispatch('toggleSelect', { id: collection.id, selected: !selected });
 	}
 
@@ -103,11 +139,21 @@
 	}
 </script>
 
-<li class="col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3 mb-md-4 w-100" class:compact class:centered={centerText}>
+<li
+	class="col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3 mb-md-4 w-100"
+	class:compact
+	class:centered={centerText}
+>
 	{#if collection}
-		<article class="collection-card card border-0 shadow-sm w-100" class:is-navigating={isNavigating}>
+		<article
+			class="collection-card card border-0 shadow-sm w-100"
+			class:is-navigating={isNavigating}
+		>
 			{#if showAdd}
-				<label class="card-select" aria-label={selected ? 'Deselect collection' : 'Select collection'}>
+				<label
+					class="card-select"
+					aria-label={selected ? 'Deselect collection' : 'Select collection'}
+				>
 					<input type="checkbox" checked={selected} on:change={handleSelectionToggle} />
 					<Fa icon={selected ? faCheck : faPlus} size="sm" />
 				</label>
@@ -126,8 +172,19 @@
 			</div>
 			<div class="card-main">
 				<div class="card-header">
-					<a class="collection-title-link stretched-link" href="#" aria-disabled={isNavigating} on:click|preventDefault={handleNavigation}>
-						<h2 class="collection-title" title={collection.category} use:fitTitle={collection.category}>{collection.category}</h2>
+					<a
+						class="collection-title-link stretched-link"
+						href={quizHref}
+						aria-disabled={isNavigating}
+						on:click|preventDefault={handleNavigation}
+					>
+						<h2
+							class="collection-title"
+							title={collection.category}
+							use:fitTitle={collection.category}
+						>
+							{collection.category}
+						</h2>
 					</a>
 				</div>
 				<div class="card-meta">
@@ -147,7 +204,9 @@
 					{#if collection.times_played}
 						<span>
 							<Fa icon={faChartSimple} size="xs" />
-							{collection.times_played > 999 ? Math.floor(collection.times_played / 1000) + 'k' : collection.times_played}
+							{collection.times_played > 999
+								? Math.floor(collection.times_played / 1000) + 'k'
+								: collection.times_played}
 						</span>
 					{/if}
 					{#if showIsVisible}
@@ -156,7 +215,9 @@
 						</span>
 					{/if}
 					{#if showAuthor && collection.profiles}
-						<span class="card-author">by {collection.profiles.username || collection.profiles.public_id}</span>
+						<span class="card-author"
+							>by {collection.profiles.username || collection.profiles.public_id}</span
+						>
 					{/if}
 				</div>
 				{#if isNavigating}
@@ -185,7 +246,9 @@
 		height: auto;
 	}
 	.collection-card {
-		transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+		transition:
+			transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+			box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 		will-change: transform;
 		color: inherit;
 		display: flex;
@@ -198,7 +261,9 @@
 		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 	}
 	.collection-card.is-navigating {
-		box-shadow: 0 0 0 2px #0d6efd, 0 4px 16px rgba(0, 0, 0, 0.12) !important;
+		box-shadow:
+			0 0 0 2px #0d6efd,
+			0 4px 16px rgba(0, 0, 0, 0.12) !important;
 		cursor: progress;
 	}
 	.navigation-status {
@@ -290,7 +355,7 @@
 		cursor: pointer;
 		position: absolute;
 		top: -2px;
-		right:-4px;
+		right: -4px;
 		padding: 0.25rem;
 		z-index: 2;
 	}
@@ -362,9 +427,15 @@
 		animation: shimmer 1.5s infinite;
 	}
 	@keyframes shimmer {
-		0% { opacity: 1; }
-		50% { opacity: 0.5; }
-		100% { opacity: 1; }
+		0% {
+			opacity: 1;
+		}
+		50% {
+			opacity: 0.5;
+		}
+		100% {
+			opacity: 1;
+		}
 	}
 	@media (max-width: 575.98px) {
 		.collection-card {

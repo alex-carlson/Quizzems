@@ -1,39 +1,23 @@
 <script>
-	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
 	import Collections from '$lib/Collections.svelte';
 	import Tags from '$lib/components/Tags.svelte';
-	import { fetchCardCount, fetchCollectionsCount } from '$lib/api/items';
+	export let data;
 
-	let pageWidth = 0;
-	let cardCount = 0;
-	let collectionCount = 0;
-
-	onMount(async () => {
-		if (browser) {
-			pageWidth = window.innerWidth;
-			window.addEventListener('resize', () => {
-				pageWidth = window.innerWidth;
-			});
-			document.title = 'Quizzems';
-
-			try {
-				const [cards, collections] = await Promise.all([fetchCardCount(), fetchCollectionsCount()]);
-
-				cardCount = cards;
-				collectionCount = collections;
-			} catch (err) {
-				console.error('Failed to load stats:', err);
-			}
-		}
-	});
-
-	onMount(() => {
-		if (browser) {
-			document.title = 'Quizzems';
-		}
-	});
+	const title = 'Free Bar Trivia Quizzes and Practice | Quizzems';
+	const description =
+		'Practice bar trivia with free quizzes across a variety of topics. Create, share, and play trivia with friends.';
 </script>
+
+<svelte:head>
+	<title>{title}</title>
+	<meta name="description" content={description} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={description} />
+	<meta property="og:image" content="https://quizzems.com/ogimage.jpg" />
+	<meta name="twitter:title" content={title} />
+	<meta name="twitter:description" content={description} />
+	<meta name="twitter:image" content="https://quizzems.com/ogimage.jpg" />
+</svelte:head>
 
 <div class="image-section py-3">
 	<div class="image-content my-3 container text-center">
@@ -45,13 +29,14 @@
 			aria-label="Quizzems Logo"
 		/>
 		<h4 class="pt-4">
-			{cardCount} questions across {collectionCount} quizzes!
+			{data.cardCount} questions across {data.collectionCount} quizzes!
 		</h4>
 	</div>
 	<div class="hero-discovery container pb-4">
 		<section aria-labelledby="daily-quizzes-heading">
 			<h2 id="daily-quizzes-heading">Quizzes of the Day</h2>
 			<Collections
+				collections={data.daily}
 				sortmode="quiz-of-the-day"
 				limit={4}
 				compact={true}
@@ -60,21 +45,19 @@
 		</section>
 		<section aria-labelledby="popular-categories-heading">
 			<h2 id="popular-categories-heading">Popular Categories</h2>
-			<Tags count={4} list={true} />
+			<Tags tags={data.popularTags} count={4} list={true} />
 		</section>
 	</div>
 </div>
 
 <div class="container mt-5">
 	<h2>Latest Quizzes</h2>
-	<Collections sortmode="latest" limit={4} showAuthor={true} />
+	<Collections collections={data.latest} sortmode="latest" limit={4} showAuthor={true} />
 </div>
 
 <div class="container mt-5">
 	<h2>Try something different</h2>
-	{#if pageWidth > 0}
-		<Collections sortmode="random" limit={pageWidth > 500 ? 8 : 6} showAuthor={true} />
-	{/if}
+	<Collections collections={data.random} sortmode="random" limit={8} showAuthor={true} />
 </div>
 
 <div class="container mt-5">
