@@ -433,7 +433,7 @@
 		}}
 	/>
 	{#if !state.quizStarted && data?.seoQuestions?.length}
-		<section class="container white mb-3" aria-labelledby="sample-questions-heading">
+		<section class="container white mb-3" aria-labelledby="sample-questions-heading" hidden>
 			<h2 id="sample-questions-heading">Sample questions</h2>
 			<ol>
 				{#each data.seoQuestions as question}
