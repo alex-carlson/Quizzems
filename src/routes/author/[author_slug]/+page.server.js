@@ -15,12 +15,16 @@ export async function load({ fetch, params, url }) {
 	}
 
 	if (!userData?.id || !userData.username) throw error(404, 'Author not found.');
+	if (userData.public_id == null || userData.public_id === '') {
+		console.error(`Missing public ID for author "${authorSlug}"`);
+		throw error(502, 'Unable to load this author profile.');
+	}
 
 	let collections;
 	try {
 		collections = await fetchPublicApi(
 			fetch,
-			`/collections/user/all/${encodeURIComponent(userData.id)}`
+			`/collections/user/all/${encodeURIComponent(userData.public_id)}`
 		);
 		if (!Array.isArray(collections)) throw new Error('Invalid author collections response');
 	} catch (cause) {

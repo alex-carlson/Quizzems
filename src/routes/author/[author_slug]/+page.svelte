@@ -1,9 +1,17 @@
 <script>
 	import ProfilePicture from '$lib/ProfilePicture.svelte';
 	import CollectionCard from '$lib/components/CollectionCard.svelte';
+	import { goto } from '$app/navigation';
 
 	export let data;
 	$: author = data.userData;
+
+	function handleCollectionNavigate(collection) {
+		return goto(
+			`/quiz/${encodeURIComponent(collection.profiles.username_slug)}/${encodeURIComponent(collection.slug)}`,
+			{ state: { collectionId: collection.id } }
+		);
+	}
 </script>
 
 <svelte:head>
@@ -38,7 +46,7 @@
 <div class="container list grid pt-3">
 	<ul>
 		{#each data.collections as collection (collection.id)}
-			<CollectionCard {collection} showAuthor={false} />
+			<CollectionCard {collection} showAuthor={false} onNavigate={handleCollectionNavigate} />
 		{/each}
 	</ul>
 </div>

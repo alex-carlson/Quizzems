@@ -1,8 +1,66 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { load as loadQuiz } from '../../routes/quiz/[author_slug]/[slug]/+page.server.js';
+import { load as loadAuthor } from '../../routes/author/[author_slug]/+page.server.js';
 
 afterEach(() => {
 	vi.unstubAllEnvs();
+});
+
+describe('author route', () => {
+	it('loads public quizzes using the author public ID', async () => {
+		vi.stubEnv('VITE_API_URL', 'https://api.example.test');
+		const fetch = vi
+			.fn()
+			.mockResolvedValueOnce(
+				Response.json({ id: 'internal-id', public_id: 42, username: 'Author' })
+			)
+			.mockResolvedValueOnce(
+				Response.json([
+					{ id: 1, slug: 'public-quiz', private: false },
+					{ id: 2, slug: 'private-quiz', private: true }
+				])
+			);
+
+		// @ts-expect-error The load function only uses these event fields.
+		const result = await loadAuthor({
+			fetch,
+			params: { author_slug: 'author' },
+			url: new URL('https://quizzems.com/author/author')
+		});
+
+		expect(fetch).toHaveBeenNthCalledWith(
+			2,
+			'https://api.example.test/collections/user/all/42',
+			{}
+		);
+		expect(result.collections).toHaveLength(1);
+		expect(result.collections[0]).toMatchObject({
+			id: 1,
+			profiles: { username: 'Author', username_slug: 'author', public_id: 42 }
+		});
+	});
+
+	it('fails explicitly when the author has no public ID', async () => {
+		vi.stubEnv('VITE_API_URL', 'https://api.example.test');
+		const fetch = vi
+			.fn()
+			.mockResolvedValue(Response.json({ id: 'internal-id', username: 'Author' }));
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+		try {
+			await expect(
+				// @ts-expect-error The load function only uses these event fields.
+				loadAuthor({
+					fetch,
+					params: { author_slug: 'author' },
+					url: new URL('https://quizzems.com/author/author')
+				})
+			).rejects.toMatchObject({ status: 502 });
+			expect(fetch).toHaveBeenCalledOnce();
+		} finally {
+			log.mockRestore();
+		}
+	});
 });
 
 describe('quiz route SEO responses', () => {
