@@ -11,6 +11,8 @@
 
 	export let card;
 	export let showTextInput = false;
+	export let voiceAnswer = null;
+	let lastVoiceSeq = 0;
 	let selectedChoice = null;
 	let isCorrectChoice = null;
 	let lastId = null;
@@ -176,6 +178,46 @@
 		updateCard({ revealed: true, userAnswer: choice, isCorrect });
 		dispatch('choiceAnswered');
 	}
+
+	function handleVoiceAnswer(answer) {
+		if (!answer || answer.seq === lastVoiceSeq) return;
+		lastVoiceSeq = answer.seq;
+		if (!item || item.revealed || isLockedIn) return;
+
+		const spoken = String(answer.text)
+			.trim()
+			.replace(/[.!?,]+$/, '');
+		if (!spoken) return;
+
+		const choices = isMultipleChoiceQuestion
+			? getSavedChoices()
+			: currentMode === 'MULTIPLE_CHOICE'
+				? getMultipleChoiceOptions(4)
+				: currentMode === 'TRUE_FALSE'
+					? getMultipleChoiceOptions(2)
+					: null;
+
+		if (choices) {
+			const target = normalize(spoken);
+			const match =
+				choices.find((c) => normalize(c) === target) ??
+				choices.find((c) => areStringsClose(target, normalize(c), 0.85));
+			if (match !== undefined) handleMultipleChoiceClick(match);
+			return;
+		}
+
+		if (item.num_required && draftAnswers.length > 1) {
+			const slot = draftAnswers.findIndex((_, i) => !lockedAnswers[i]);
+			if (slot === -1) return;
+			draftAnswers[slot] = spoken;
+			checkFillAnswer(draftAnswers);
+		} else {
+			draftAnswer = spoken;
+			checkFillAnswer([draftAnswer]);
+		}
+	}
+
+	$: if (voiceAnswer) handleVoiceAnswer(voiceAnswer);
 
 	function handleHint() {
 		const correctArr = getCorrectAnswer();

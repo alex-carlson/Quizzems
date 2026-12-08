@@ -35,6 +35,8 @@
 	let cardRefs = [];
 
 	let showModal = false;
+	let voiceAnswer = null;
+	let voiceAnswerSeq = 0;
 
 	function setRevealed(index, value, playerId = null) {
 		const updated = [...$quiz.cards];
@@ -197,6 +199,7 @@
 			<QuizAnswer
 				card={activeCard}
 				showTextInput={Boolean(activeCard && !activeCard.revealed)}
+				{voiceAnswer}
 				on:answer={handleCardAnswer}
 				on:choiceAnswered={handleChoiceAnswered}
 				on:tabToNextCard={handleTabToNextCard}
@@ -207,6 +210,7 @@
 		<QuizActions
 			{currentMode}
 			isComplete={stats.isComplete}
+			on:voiceanswer={(e) => (voiceAnswer = { text: e.detail, seq: ++voiceAnswerSeq })}
 			on:giveup={() => {
 				quiz.setCards(cards.map((card) => ({ ...card, revealed: true })));
 				dispatch('giveup');
