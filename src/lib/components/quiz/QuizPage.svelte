@@ -564,3 +564,9 @@
 		{/if}
 	</div>
 </div>
+
+<style>
+	:global(#quiz .container) {
+		max-width: none;
+	}
+</style>
