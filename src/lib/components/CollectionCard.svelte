@@ -13,7 +13,8 @@
 		faCalendar,
 		faPencil,
 		faPlus,
-		faCheck
+		faCheck,
+		faTriangleExclamation
 	} from '@fortawesome/free-solid-svg-icons';
 	import Fa from 'svelte-fa';
 
@@ -44,6 +45,7 @@
 	export let showIsVisible = false;
 	export let showDate = true;
 	export let showAdd = false;
+	export let showMissingInfoWarning = false;
 	export let compact = false;
 	export let centerText = false;
 
@@ -51,6 +53,14 @@
 	let isNavigating = false;
 
 	$: tagCount = collection?.tags ? collection.tags.split(',').length : 0;
+	$: missingInfo =
+		showMissingInfoWarning && collection
+			? [
+					!hasText(collection.description) && 'description',
+					!hasText(collection.thumbnail_url) && 'thumbnail',
+					!hasTags(collection.tags) && 'tags'
+				].filter(Boolean)
+			: [];
 	$: authorSlug =
 		collection?.profiles?.username_slug ||
 		(collection?.profiles?.username ? slugify(collection.profiles.username) : '') ||
@@ -60,6 +70,14 @@
 		authorSlug && collection?.slug
 			? `/quiz/${encodeURIComponent(authorSlug)}/${encodeURIComponent(collection.slug)}`
 			: '#';
+
+	function hasText(value) {
+		return typeof value === 'string' && value.trim().length > 0;
+	}
+
+	function hasTags(value) {
+		return typeof value === 'string' && value.split(',').some(hasText);
+	}
 
 	async function defaultGotoPageWithState(author_id, slug) {
 		const currentCollection = collection;
@@ -184,6 +202,16 @@
 							use:fitTitle={collection.category}
 						>
 							{collection.category}
+							{#if showMissingInfoWarning && missingInfo.length > 0}
+								<span
+									class="quiz-warning"
+									role="img"
+									aria-label="Missing quiz information: {missingInfo.join(', ')}"
+									title="Missing quiz information: {missingInfo.join(', ')}"
+								>
+									<Fa icon={faTriangleExclamation} size="sm" />
+								</span>
+							{/if}
 						</h2>
 					</a>
 				</div>
@@ -395,6 +423,13 @@
 		overflow-wrap: anywhere;
 		font-size: var(--collection-title-size, 1.25rem);
 		line-height: 1.2;
+	}
+	.quiz-warning {
+		display: inline-flex;
+		align-items: center;
+		margin-left: 0.4rem;
+		color: var(--bs-warning-text-emphasis, #664d03);
+		white-space: nowrap;
 	}
 	.card-meta {
 		display: flex;
