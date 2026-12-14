@@ -210,27 +210,30 @@
 		<div class="mt-4">
 			<ul class="nav nav-tabs mb-0">
 				<li class="nav-item">
-					<a
+					<button
+						type="button"
 						class="nav-link {activeTab === 'settings' ? 'active' : ''}"
 						on:click={() => {
 							activeTab = 'settings';
 						}}
 					>
 						Account Settings
-					</a>
+					</button>
 				</li>
 				<li class="nav-item">
-					<a
+					<button
+						type="button"
 						class="nav-link {activeTab === 'scores' ? 'active' : ''}"
 						on:click={() => {
 							activeTab = 'scores';
 						}}
 					>
 						Scores
-					</a>
+					</button>
 				</li>
 				<li class="nav-item">
-					<a
+					<button
+						type="button"
 						class="nav-link {activeTab === 'offline' ? 'active' : ''}"
 						on:click={async () => {
 							activeTab = 'offline';
@@ -238,7 +241,7 @@
 						}}
 					>
 						Downloaded Quizzes
-					</a>
+					</button>
 				</li>
 				<li class="nav-item">
 					<a class="nav-link" href="/upload"> Your Quizzems </a>

@@ -16,6 +16,7 @@
 	// Navigation links with icons and alt text
 	const navLinks = [
 		{ href: '/', label: 'Home', path: '/', icon: faHome, alt: 'Home' },
+		{ href: '/explore', label: 'Explore', path: '/explore', icon: faCompass, alt: 'Explore' },
 		{ href: '/about', label: 'About', path: '/about', icon: faInfoCircle, alt: 'About' },
 		// { href: '/party', label: 'Party', path: '/party', icon: faUsers, alt: 'Party' },
 		{
@@ -25,7 +26,6 @@
 			icon: faTrophy,
 			alt: 'Leaderboard'
 		},
-		{ href: '/explore', label: 'Explore', path: '/explore', icon: faCompass, alt: 'Explore' }
 	];
 </script>
 
