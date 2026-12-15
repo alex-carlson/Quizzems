@@ -1,6 +1,7 @@
 <script>
 	import Collections from '$lib/Collections.svelte';
 	import Tags from '$lib/components/Tags.svelte';
+	import AdUnit from '$lib/components/AdUnit.svelte';
 	export let data;
 
 	const title = 'Free Bar Trivia Quizzes and Practice | Quizzems';
@@ -49,7 +50,7 @@
 		</section>
 	</div>
 </div>
-
+<AdUnit slot="5378886857" />
 <div class="container mt-5">
 	<h2>Latest Quizzes</h2>
 	<Collections collections={data.latest} sortmode="latest" limit={4} showAuthor={true} />
@@ -63,6 +64,8 @@
 <div class="container mt-5">
 	<h2><a href="/potpourri">Try Potpourri!</a></h2>
 </div>
+
+<AdUnit slot="4009964862" />
 
 <style>
 	.hero-discovery {

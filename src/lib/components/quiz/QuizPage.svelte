@@ -14,6 +14,7 @@
 	import { quiz } from '$store/quiz.js';
 	import { user } from '$store/user.js';
 	import { addToast } from '$store/toast';
+	import AdUnit from '$lib/components/AdUnit.svelte';
 	import {
 		saveQuiz,
 		saveQuizImages,
@@ -564,7 +565,7 @@
 		{/if}
 	</div>
 </div>
-
+<AdUnit slot="2587045864" />
 <style>
 	:global(#quiz .container) {
 		max-width: none;
