@@ -208,29 +208,32 @@
 		<ProfilePicture userId={$user.id} size={150} />
 		<h2 class="my-3">{$user.username || $user.email}</h2>
 		<div class="mt-4">
-			<ul class="nav nav-tabs mb-0">
+			<ul class="nav nav-tabs mb-0 user-dashboard-tabs">
 				<li class="nav-item">
-					<a
+					<button
+						type="button"
 						class="nav-link {activeTab === 'settings' ? 'active' : ''}"
 						on:click={() => {
 							activeTab = 'settings';
 						}}
 					>
 						Account Settings
-					</a>
+					</button>
 				</li>
 				<li class="nav-item">
-					<a
+					<button
+						type="button"
 						class="nav-link {activeTab === 'scores' ? 'active' : ''}"
 						on:click={() => {
 							activeTab = 'scores';
 						}}
 					>
 						Scores
-					</a>
+					</button>
 				</li>
 				<li class="nav-item">
-					<a
+					<button
+						type="button"
 						class="nav-link {activeTab === 'offline' ? 'active' : ''}"
 						on:click={async () => {
 							activeTab = 'offline';
@@ -238,7 +241,7 @@
 						}}
 					>
 						Downloaded Quizzes
-					</a>
+					</button>
 				</li>
 				<li class="nav-item">
 					<a class="nav-link" href="/upload"> Your Quizzems </a>
@@ -412,3 +415,14 @@
 		<p>Loading user data...</p>
 	{/if}
 </div>
+
+<style>
+	.user-dashboard-tabs :global(.nav-link),
+	.user-dashboard-tabs :global(.nav-link:visited),
+	.user-dashboard-tabs :global(.nav-link:hover),
+	.user-dashboard-tabs :global(.nav-link:focus),
+	.user-dashboard-tabs :global(.nav-link.active) {
+		color: #dc3545;
+		background-color: #fff;
+	}
+</style>

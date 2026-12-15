@@ -147,6 +147,7 @@
 					collections={$quiz.userCollections || []}
 					grid
 					search={true}
+					showMissingInfoWarning={true}
 					onSelectCollection={async (e) => {
 						const collection = await quiz.loadCollection(e.id);
 						if (!collection) throw new Error('Failed to load collection');

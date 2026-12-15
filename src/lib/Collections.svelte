@@ -20,6 +20,7 @@
 	export let condensed = false;
 	export let showAuthor = false;
 	export let compact = false;
+	export let showMissingInfoWarning = false;
 	export let sortmode = 'default'; // 'default', 'latest', 'popular', 'random'
 	export let limit = 12; // null for no limit, or a number to limit results
 	export let onSelectCollection = null; // Allow parent to override selection behavior
@@ -224,6 +225,7 @@
 						showDate={!condensed}
 						showIsVisible={condensed}
 						showAuthor={!condensed && showAuthor}
+						{showMissingInfoWarning}
 						{compact}
 						centerText={sortmode === 'quiz-of-the-day'}
 					/>
