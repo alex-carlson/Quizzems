@@ -26,3 +26,10 @@
 		data-full-width-responsive={fullWidthResponsive ? 'true' : 'false'}
 	></ins>
 </div>
+
+<style>
+	/* Collapse the slot when AdSense has no ad to serve */
+	.container:has(ins[data-ad-status='unfilled']) {
+		display: none;
+	}
+</style>

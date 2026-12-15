@@ -1,4 +1,5 @@
 import { fetchPublicApi } from '$lib/server/publicApi.js';
+import { pageMeta, websiteJsonLd } from '$lib/server/seo.js';
 
 async function optionalList(fetch, endpoint, label) {
 	try {
@@ -34,7 +35,7 @@ async function loadDailyCollections(fetch) {
 	return optionalList(fetch, '/collections/daily-quizzes', 'daily fallback quizzes');
 }
 
-export async function load({ fetch }) {
+export async function load({ fetch, url }) {
 	const [daily, popularTags, latest, random, cardCount, collectionCount] = await Promise.all([
 		loadDailyCollections(fetch),
 		optionalList(fetch, '/collections/tags/popular?limit=4', 'popular tags'),
@@ -44,5 +45,16 @@ export async function load({ fetch }) {
 		optionalCount(fetch, '/items/collectionCount', 'quiz count')
 	]);
 
-	return { daily, popularTags, latest, random, cardCount, collectionCount };
+	return {
+		daily,
+		popularTags,
+		latest,
+		random,
+		cardCount,
+		collectionCount,
+		meta: pageMeta(url, {
+			title: 'Free Bar Trivia Quizzes and Practice | Quizzems',
+			jsonLd: websiteJsonLd()
+		})
+	};
 }

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { fetchPublicApi, getPublicApiStatus } from '$lib/server/publicApi.js';
-import { absoluteSiteUrl, pageCanonical } from '$lib/server/seo.js';
+import { breadcrumbJsonLd, pageCanonical, pageMeta } from '$lib/server/seo.js';
 
 export async function load({ fetch, params, url }) {
 	const authorSlug = params.author_slug;
@@ -51,11 +51,26 @@ export async function load({ fetch, params, url }) {
 	return {
 		userData,
 		collections: publicCollections,
-		meta: {
+		meta: pageMeta(url, {
 			title,
 			description,
-			image: absoluteSiteUrl('/ogimage.jpg'),
-			url: pageCanonical(url)
-		}
+			type: 'profile',
+			jsonLd: [
+				breadcrumbJsonLd([
+					{ name: 'Home', path: '/' },
+					{ name: userData.username, path: url.pathname }
+				]),
+				{
+					'@context': 'https://schema.org',
+					'@type': 'ProfilePage',
+					mainEntity: {
+						'@type': 'Person',
+						name: userData.username,
+						url: pageCanonical(url),
+						...(userData.bio ? { description: userData.bio } : {})
+					}
+				}
+			]
+		})
 	};
 }

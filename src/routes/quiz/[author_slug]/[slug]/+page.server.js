@@ -3,7 +3,7 @@ export const prerender = false;
 
 import { error } from '@sveltejs/kit';
 import { fetchPublicApi, getPublicApiStatus } from '$lib/server/publicApi.js';
-import { absoluteSiteUrl, pageCanonical } from '$lib/server/seo.js';
+import { absoluteSiteUrl, breadcrumbJsonLd, pageCanonical, pageMeta } from '$lib/server/seo.js';
 
 export const load = async ({ fetch, params, url }) => {
 	const { author_slug, slug } = params;
@@ -50,9 +50,14 @@ export const load = async ({ fetch, params, url }) => {
 		}
 		const canonical = pageCanonical(url);
 		const title = `${collection.category || 'Trivia Quiz'} by ${author.username} | Quizzems`;
-		const image = collection.thumbnail_url
+		const description =
+			collection.description ||
+			`Play the ${collection.category} trivia quiz by ${author.username} on Quizzems.`;
+		const hasThumbnail = Boolean(collection.thumbnail_url);
+		const image = hasThumbnail
 			? new URL(collection.thumbnail_url, 'https://quizzems.com').href
 			: absoluteSiteUrl('/ogimage.jpg');
+		const lastModified = collection.last_modified || collection.updated_at;
 
 		const result = {
 			author: author.username,
@@ -62,16 +67,46 @@ export const load = async ({ fetch, params, url }) => {
 			timesPlayed: collection.times_played || 0,
 			quizScore: score,
 			seoQuestions,
-			meta: {
+			meta: pageMeta(url, {
 				title,
-				description:
-					collection.description ||
-					`Play the ${collection.category} trivia quiz by ${author.username} on Quizzems.`,
+				description,
 				image,
-				url: canonical,
-				siteName: 'Quizzems',
-				themeColor: '#6F1D1B'
-			}
+				// Quiz thumbnails have unknown dimensions, so only the default image declares them.
+				...(hasThumbnail ? { imageWidth: undefined, imageHeight: undefined } : {}),
+				jsonLd: [
+					breadcrumbJsonLd([
+						{ name: 'Home', path: '/' },
+						{ name: author.username, path: `/author/${encodeURIComponent(author_slug)}` },
+						{ name: collection.category || 'Trivia Quiz', path: url.pathname }
+					]),
+					{
+						'@context': 'https://schema.org',
+						'@type': 'Quiz',
+						name: collection.category || 'Trivia Quiz',
+						description,
+						url: canonical,
+						image,
+						inLanguage: 'en',
+						isAccessibleForFree: true,
+						author: {
+							'@type': 'Person',
+							name: author.username,
+							url: absoluteSiteUrl(`/author/${encodeURIComponent(author_slug)}`)
+						},
+						...(lastModified && !Number.isNaN(Date.parse(lastModified))
+							? { dateModified: new Date(lastModified).toISOString() }
+							: {}),
+						...(seoQuestions.length
+							? {
+									hasPart: seoQuestions.map((question) => ({
+										'@type': 'Question',
+										name: question
+									}))
+								}
+							: {})
+					}
+				]
+			})
 		};
 
 		return result;

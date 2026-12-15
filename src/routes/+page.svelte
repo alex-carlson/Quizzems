@@ -3,35 +3,14 @@
 	import Tags from '$lib/components/Tags.svelte';
 	import AdUnit from '$lib/components/AdUnit.svelte';
 	export let data;
-
-	const title = 'Free Bar Trivia Quizzes and Practice | Quizzems';
-	const description =
-		'Practice bar trivia with free quizzes across a variety of topics. Create, share, and play trivia with friends.';
 </script>
-
-<svelte:head>
-	<title>{title}</title>
-	<meta name="description" content={description} />
-	<meta property="og:title" content={title} />
-	<meta property="og:description" content={description} />
-	<meta property="og:image" content="https://quizzems.com/ogimage.jpg" />
-	<meta name="twitter:title" content={title} />
-	<meta name="twitter:description" content={description} />
-	<meta name="twitter:image" content="https://quizzems.com/ogimage.jpg" />
-</svelte:head>
 
 <div class="image-section py-3">
 	<div class="image-content my-3 container text-center">
-		<img
-			class="my-2"
-			src="/logo_yellow.webp"
-			alt="Quizzems Logo"
-			fetchpriority="high"
-			aria-label="Quizzems Logo"
-		/>
-		<h4 class="pt-4">
-			{data.cardCount} questions across {data.collectionCount} quizzes!
-		</h4>
+		<img class="my-2" src="/logo_yellow.webp" alt="Quizzems Logo" fetchpriority="high" />
+		<h1 class="h4 pt-4">
+			Free bar trivia quizzes: {data.cardCount} questions across {data.collectionCount} quizzes!
+		</h1>
 	</div>
 	<div class="hero-discovery container pb-4">
 		<section aria-labelledby="daily-quizzes-heading">

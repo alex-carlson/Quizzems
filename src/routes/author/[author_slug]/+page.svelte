@@ -14,19 +14,6 @@
 	}
 </script>
 
-<svelte:head>
-	<title>{data.meta.title}</title>
-	<meta name="description" content={data.meta.description} />
-	<meta property="og:type" content="profile" />
-	<meta property="og:title" content={data.meta.title} />
-	<meta property="og:description" content={data.meta.description} />
-	<meta property="og:image" content={data.meta.image} />
-	<meta property="og:url" content={data.meta.url} />
-	<meta name="twitter:title" content={data.meta.title} />
-	<meta name="twitter:description" content={data.meta.description} />
-	<meta name="twitter:image" content={data.meta.image} />
-</svelte:head>
-
 <div class="container mb-4">
 	<div class="row align-items-center align-items-md-center white p-4">
 		<div class="col-12 col-md-auto text-center text-md-start mb-3 mb-md-0">

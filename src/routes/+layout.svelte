@@ -4,20 +4,19 @@
 	import Footer from '$lib/Footer.svelte';
 	import Toasts from '$lib/components/Toasts.svelte';
 	import { onDestroy } from 'svelte';
+	import { page } from '$app/stores';
 	import { cleanupAuthSubscriptions } from '$store/user';
 
 	export let data;
 
-	const meta = {
-		title: data.meta?.title ?? 'Quizzems - Bar Trivia with Attitude',
-		description:
-			data.meta?.description ??
-			'Make your brain bigger and smarter, fight your friends! Waste an afternoon.',
-		image: data.meta?.image ?? '/ogimage.jpg',
-		url: data.meta?.url ?? 'https://quizzems.com',
-		siteName: 'Quizzems',
-		themeColor: '#6F1D1B'
-	};
+	// Pages override the layout's metadata by returning `meta` from their own load function.
+	$: meta = { ...data.meta, ...$page.data.meta };
+	$: jsonLd = [meta.jsonLd ?? []].flat().map(serializeJsonLd);
+
+	// Escaping "<" keeps page content from closing the script element.
+	function serializeJsonLd(value) {
+		return JSON.stringify(value).replace(/</g, '\\u003c');
+	}
 
 	// Cleanup auth subscriptions on app unmount
 	onDestroy(() => {
@@ -29,17 +28,24 @@
 	<title>{meta.title}</title>
 	<meta name="description" content={meta.description} />
 	<meta name="theme-color" content={meta.themeColor} />
-	<meta property="og:type" content="website" />
+	<meta property="og:type" content={meta.type} />
 	<meta property="og:title" content={meta.title} />
 	<meta property="og:description" content={meta.description} />
 	<meta property="og:site_name" content={meta.siteName} />
 	<meta property="og:url" content={meta.url} />
 	<meta property="og:image" content={meta.image} />
+	{#if meta.imageWidth && meta.imageHeight}
+		<meta property="og:image:width" content={meta.imageWidth} />
+		<meta property="og:image:height" content={meta.imageHeight} />
+	{/if}
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:title" content={meta.title} />
 	<meta name="twitter:description" content={meta.description} />
 	<meta name="twitter:image" content={meta.image} />
 	<link rel="canonical" href={meta.url} />
+	{#each jsonLd as json}
+		{@html `<script type="application/ld+json">${json}<\/script>`}
+	{/each}
 </svelte:head>
 
 <Header />

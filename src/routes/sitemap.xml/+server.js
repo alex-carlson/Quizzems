@@ -4,14 +4,9 @@ import {
 	renderSitemap,
 	renderSitemapIndex,
 	SITEMAP_PAGES_PER_FILE,
-	sitemapEntries
+	sitemapEntries,
+	staticSitemapEntries
 } from '$lib/server/sitemap.js';
-import { absoluteSiteUrl } from '$lib/server/seo.js';
-
-const staticEntries = ['/', '/about', '/explore', '/potpourri'].map((path) => ({
-	location: absoluteSiteUrl(path),
-	lastModified: null
-}));
 
 function xmlResponse(body) {
 	return new Response(body, {
@@ -43,7 +38,7 @@ export async function GET({ fetch }) {
 
 		return xmlResponse(
 			renderSitemap([
-				...staticEntries,
+				...staticSitemapEntries,
 				...sitemapEntries(pages.flatMap((page) => page.collections))
 			])
 		);

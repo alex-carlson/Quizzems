@@ -6,13 +6,6 @@
 	$: tag = data.tag || $page.params.tag;
 </script>
 
-<svelte:head>
-	<title>{data.meta.title}</title>
-	<meta name="description" content={data.meta.description} />
-	<meta property="og:title" content={data.meta.title} />
-	<meta property="og:description" content={data.meta.description} />
-</svelte:head>
-
 <div class="container white pt-4">
 	<h2>Collections tagged <span class="badge bg-primary">{tag}</span></h2>
 	{#if data.collections.length === 0}

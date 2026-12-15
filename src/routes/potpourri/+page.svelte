@@ -1,5 +1,4 @@
 <script>
-	import { onMount } from 'svelte';
 	import { fetchRandomItems } from '$lib/api/items';
 	import FlashCards from '$lib/FlashCards.svelte';
 	import { quiz } from '$store/quiz';
@@ -29,10 +28,6 @@
 
 		loading = false;
 	}
-
-	onMount(() => {
-		document.title = 'Potpourri';
-	});
 </script>
 
 <div class="container mt-3 white p-2 rounded">

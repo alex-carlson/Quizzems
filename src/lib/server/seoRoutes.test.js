@@ -1,9 +1,50 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { load as loadQuiz } from '../../routes/quiz/[author_slug]/[slug]/+page.server.js';
 import { load as loadAuthor } from '../../routes/author/[author_slug]/+page.server.js';
+import { load as loadTag } from '../../routes/tags/[tag]/+page.server.js';
+import { sitemapEntries } from './sitemap.js';
 
 afterEach(() => {
 	vi.unstubAllEnvs();
+});
+
+describe('sitemap entries', () => {
+	it('lists each public quiz tag page once', () => {
+		const entries = sitemapEntries([
+			{ slug: 'a', tags: 'movies, 90s ', profiles: { username_slug: 'author' } },
+			{ slug: 'b', tags: 'movies,,', profiles: { username_slug: 'author' } },
+			{ slug: 'c', tags: 'secret', private: true, profiles: { username_slug: 'author' } }
+		]);
+		const locations = entries.map((entry) => entry.location);
+
+		expect(locations).toContain('https://quizzems.com/tags/movies');
+		expect(locations).toContain('https://quizzems.com/tags/90s');
+		expect(locations).not.toContain('https://quizzems.com/tags/secret');
+		expect(locations.filter((location) => location.endsWith('/tags/movies'))).toHaveLength(1);
+	});
+});
+
+describe('tag route', () => {
+	it('returns canonical metadata and structured data', async () => {
+		vi.stubEnv('VITE_API_URL', 'https://api.example.test');
+		const fetch = vi.fn().mockResolvedValue(
+			Response.json([
+				{ slug: 'quiz-one', profiles: { username_slug: 'author' } },
+				{ slug: 'hidden', private: true, profiles: { username_slug: 'author' } }
+			])
+		);
+
+		// @ts-expect-error The load function only uses these event fields.
+		const { meta } = await loadTag({
+			fetch,
+			params: { tag: 'movies' },
+			url: new URL('https://quizzems.com/tags/movies')
+		});
+
+		expect(meta.url).toBe('https://quizzems.com/tags/movies');
+		expect(meta.jsonLd.map((item) => item['@type'])).toEqual(['BreadcrumbList', 'ItemList']);
+		expect(meta.jsonLd[1].itemListElement).toHaveLength(1);
+	});
 });
 
 describe('author route', () => {

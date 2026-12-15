@@ -4,6 +4,11 @@ import { absoluteSiteUrl } from '$lib/server/seo.js';
 export const SITEMAP_PAGE_SIZE = 100;
 export const SITEMAP_PAGES_PER_FILE = 100;
 
+export const staticSitemapEntries = ['/', '/about', '/explore', '/potpourri'].map((path) => ({
+	location: absoluteSiteUrl(path),
+	lastModified: null
+}));
+
 export async function fetchSitemapPage(fetch, page) {
 	const result = await fetchPublicApi(fetch, `/collections/page/${page}/${SITEMAP_PAGE_SIZE}`, {
 		method: 'POST',
@@ -52,6 +57,19 @@ export function sitemapEntries(collections) {
 
 		for (const path of paths) {
 			entries.set(absoluteSiteUrl(path), lastModifiedDate);
+		}
+
+		// Tag pages are derived from public quizzes, so every listed tag page has content.
+		if (typeof collection.tags === 'string') {
+			for (const tag of collection.tags.split(',')) {
+				const trimmed = tag.trim();
+				if (!trimmed) continue;
+				const location = absoluteSiteUrl(`/tags/${encodeURIComponent(trimmed)}`);
+				const previous = entries.get(location);
+				if (previous === undefined || (lastModifiedDate && lastModifiedDate > (previous ?? ''))) {
+					entries.set(location, lastModifiedDate);
+				}
+			}
 		}
 	}
 

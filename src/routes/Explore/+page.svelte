@@ -19,9 +19,6 @@
 	let totalCount = data.totalCount;
 	let isLoading = data.collections.length === 0;
 	let selection = [];
-	const title = 'Explore Trivia Quizzes | Quizzems';
-	const description =
-		'Discover and practice free trivia quizzes across a variety of topics on Quizzems.';
 
 	function getLastModifiedValue(collection) {
 		return collection?.last_modified || 0;
@@ -208,13 +205,6 @@
 			fetchPaginatedCollections(1, itemsPerPage, sortOption, sortOrder, filterText);
 	});
 </script>
-
-<svelte:head>
-	<title>{title}</title>
-	<meta name="description" content={description} />
-	<meta property="og:title" content={title} />
-	<meta property="og:description" content={description} />
-</svelte:head>
 
 <div class="container mt-3">
 	<h1>Explore</h1>

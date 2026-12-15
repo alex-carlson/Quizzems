@@ -6,7 +6,7 @@
 	import { incrementPlayCounter } from '$lib/api/collections.js';
 	import { fetchCollaborators } from '$lib/api/user';
 	import QuizHeader from '$lib/components/quiz/QuizHeader.svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { getScoreMessage } from '$lib/api/quizScore.js';
 	export let data;
@@ -40,14 +40,9 @@
 	let saveProgress = 0;
 	let saveProgressTotal = 0;
 	let saveProgressMessage = '';
-	let themeColorElement;
 
 	$: state = $quiz;
 	$: cards = $quiz.cards;
-
-	afterNavigate(() => {
-		themeColorElement?.setAttribute('content', meta?.themeColor || '#6F1D1B');
-	});
 
 	const ids = Array.isArray(collectionIds) ? collectionIds : [];
 
@@ -383,44 +378,8 @@
 </script>
 
 <svelte:head>
-	<meta name="theme-color" content={meta?.themeColor || '#6F1D1B'} bind:this={themeColorElement} />
-	{#if meta}
-		<!-- Title & Description -->
-		<title>{meta.title}</title>
-		<meta name="description" content={meta.description} />
-
-		<!-- Open Graph -->
-		<meta property="og:type" content="website" />
-		<meta property="og:title" content={meta.title} />
-		<meta property="og:description" content={meta.description} />
-		<meta property="og:site_name" content={meta.siteName || 'Quizzems'} />
-		{#if meta.url}<meta property="og:url" content={meta.url} />{/if}
-
-		<!-- Twitter -->
-		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content={meta.title} />
-		<meta name="twitter:description" content={meta.description} />
-
-		<!-- Image -->
-		{#if meta.image}
-			<meta name="image" content={meta.image} />
-			<meta property="og:image" content={meta.image} />
-			<meta property="og:image:secure_url" content={meta.image} />
-			<meta property="og:image:type" content="image/jpeg" />
-			<meta property="og:image:width" content="1200" />
-			<meta property="og:image:height" content="630" />
-			<meta name="twitter:image" content={meta.image} />
-			<meta name="twitter:image:src" content={meta.image} />
-			<link rel="image_src" href={meta.image} />
-			<link rel="apple-touch-icon" href={meta.image} />
-		{/if}
-
-		<!-- Additional metadata -->
-		<meta name="robots" content="index, follow" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="format-detection" content="telephone=no" />
-		<meta name="application-name" content={meta.siteName || 'Quizzems'} />
-	{/if}
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="application-name" content={meta?.siteName || 'Quizzems'} />
 </svelte:head>
 
 <div>
