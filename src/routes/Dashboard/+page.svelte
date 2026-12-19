@@ -415,14 +415,3 @@
 		<p>Loading user data...</p>
 	{/if}
 </div>
-
-<style>
-	.user-dashboard-tabs :global(.nav-link),
-	.user-dashboard-tabs :global(.nav-link:visited),
-	.user-dashboard-tabs :global(.nav-link:hover),
-	.user-dashboard-tabs :global(.nav-link:focus),
-	.user-dashboard-tabs :global(.nav-link.active) {
-		color: #dc3545;
-		background-color: #fff;
-	}
-</style>

@@ -99,7 +99,7 @@
 		{/if}
 
 		{#if item.url && item.type !== 'audio' && item.url != item.audio}
-			<LazyLoadImage imageUrl={item.url} />
+			<LazyLoadImage imageUrl={item.url} priority />
 		{/if}
 
 		{#if item.supplemental}

@@ -1,2 +1,5 @@
 /src/*
   Content-Type: application/javascript
+
+/_app/immutable/*
+  Cache-Control: public, max-age=31536000, immutable

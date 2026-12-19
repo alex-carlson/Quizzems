@@ -1,0 +1,32 @@
+{
+	"name": "Quizzems - Bar Trivia with Attitude",
+	"short_name": "Quizzems",
+	"description": "Practice bar trivia with free quizzes across a variety of topics. Create, share, and play trivia with friends.",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"background_color": "#ffffff",
+	"theme_color": "#6F1D1B",
+	"lang": "en-US",
+	"categories": ["education", "games", "entertainment"],
+	"icons": [
+		{
+			"src": "/favicon.png",
+			"sizes": "200x200",
+			"type": "image/png",
+			"purpose": "any"
+		}
+	],
+	"shortcuts": [
+		{
+			"name": "Create Quiz",
+			"short_name": "Create",
+			"url": "/upload"
+		},
+		{
+			"name": "Browse Quizzes",
+			"short_name": "Browse",
+			"url": "/explore"
+		}
+	]
+}

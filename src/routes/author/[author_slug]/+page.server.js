@@ -1,8 +1,9 @@
 import { error } from '@sveltejs/kit';
+import { cachePublicPage } from '$lib/server/cache.js';
 import { fetchPublicApi, getPublicApiStatus } from '$lib/server/publicApi.js';
-import { breadcrumbJsonLd, pageCanonical, pageMeta } from '$lib/server/seo.js';
+import { breadcrumbJsonLd, fitDescription, pageCanonical, pageMeta } from '$lib/server/seo.js';
 
-export async function load({ fetch, params, url }) {
+export async function load({ fetch, params, url, setHeaders }) {
 	const authorSlug = params.author_slug;
 	let userData;
 
@@ -43,11 +44,14 @@ export async function load({ fetch, params, url }) {
 				public_id: collection.profiles?.public_id || userData.public_id
 			}
 		}));
-	const description = userData.bio
-		? `${userData.username}: ${userData.bio}`.slice(0, 160)
-		: `Explore public trivia quizzes created by ${userData.username} on Quizzems.`;
+	const quizCount = publicCollections.length;
+	const description = fitDescription(
+		userData.bio ? `${userData.username}: ${userData.bio}` : null,
+		`Explore ${quizCount || 'the'} public trivia ${quizCount === 1 ? 'quiz' : 'quizzes'} created by ${userData.username}. Play free and challenge friends on Quizzems.`
+	);
 	const title = `${userData.username}'s Trivia Quizzes | Quizzems`;
 
+	cachePublicPage(setHeaders);
 	return {
 		userData,
 		collections: publicCollections,

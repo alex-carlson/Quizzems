@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
+import { cachePublicPage } from '$lib/server/cache.js';
 import { fetchPublicApi, getPublicApiStatus } from '$lib/server/publicApi.js';
-import { absoluteSiteUrl, breadcrumbJsonLd, pageMeta } from '$lib/server/seo.js';
+import { absoluteSiteUrl, breadcrumbJsonLd, fitDescription, pageMeta } from '$lib/server/seo.js';
 
 function quizListJsonLd(collections) {
 	const itemListElement = collections
@@ -22,7 +23,12 @@ function quizListJsonLd(collections) {
 function tagMeta(url, tag, collections) {
 	return pageMeta(url, {
 		title: `${tag} Trivia Quizzes | Quizzems`,
-		description: `Play free ${tag} trivia quizzes and practice questions on Quizzems.`,
+		description: fitDescription(
+			null,
+			collections.length
+				? `Play ${collections.length} free ${tag} trivia ${collections.length === 1 ? 'quiz' : 'quizzes'}. Practice questions, test your knowledge, and challenge friends on Quizzems.`
+				: `Play free ${tag} trivia quizzes and practice questions on Quizzems. Test your knowledge and challenge friends.`
+		),
 		jsonLd: [
 			breadcrumbJsonLd([
 				{ name: 'Home', path: '/' },
@@ -33,7 +39,7 @@ function tagMeta(url, tag, collections) {
 	});
 }
 
-export async function load({ fetch, params, url }) {
+export async function load({ fetch, params, url, setHeaders }) {
 	const tag = params.tag;
 
 	try {
@@ -44,6 +50,7 @@ export async function load({ fetch, params, url }) {
 		if (!Array.isArray(collections)) throw new Error('Invalid collections by tag response');
 
 		const publicCollections = collections.filter((collection) => collection?.private !== true);
+		cachePublicPage(setHeaders);
 		return {
 			tag,
 			collections: publicCollections,

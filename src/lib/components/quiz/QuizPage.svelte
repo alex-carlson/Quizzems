@@ -465,6 +465,13 @@
 						on:click={() => saveQuizToCache()}>Save for offline</button
 					>
 				{/if}
+				{#if state.canEditCollection}
+					<button
+						class="btn btn-outline-secondary ms-2"
+						style="width: auto; padding: 0 1.5rem;"
+						on:click={handleEditCollection}>Edit</button
+					>
+				{/if}
 
 				{#if isSavingOffline}
 					<div class="mt-3">
@@ -516,11 +523,7 @@
 		{#if loading}
 			<div class="alert alert-info">Loading...</div>
 		{:else}
-			<FlashCards
-				on:finish={handleQuizFinish}
-				on:giveup={handleQuizFinish}
-				on:editCollection={handleEditCollection}
-			/>
+			<FlashCards on:finish={handleQuizFinish} on:giveup={handleQuizFinish} />
 		{/if}
 	</div>
 </div>

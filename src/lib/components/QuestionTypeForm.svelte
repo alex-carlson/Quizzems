@@ -10,6 +10,9 @@
 	import { Fa } from 'svelte-fa';
 	import { faUpload, faSearch } from '@fortawesome/free-solid-svg-icons';
 	import { user } from '$store/user';
+	import { uploadBatch } from '$lib/Upload/uploader';
+	import { onDestroy } from 'svelte';
+	import { faTrashCan } from '@fortawesome/free-solid-svg-icons';
 
 	// collection is passed for reference only, component doesn't mutate it directly
 	export const collection = {};
@@ -20,6 +23,21 @@
 	let imageSuggestions = [];
 	let searchTerm = '';
 	let fileUploadComponent;
+
+	// Items queued here are sent together with "Submit all"
+	let batch = [];
+	let batchErrors = {};
+	let batchNotice = '';
+	let isSubmittingBatch = false;
+	let batchCollectionId = null;
+
+	// A queue belongs to one collection, so drop it when the user switches quizzes
+	$: if ($quiz.collection?.id !== batchCollectionId) {
+		batchCollectionId = $quiz.collection?.id ?? null;
+		if (!isSubmittingBatch) clearBatch();
+	}
+
+	onDestroy(() => batch.forEach(revokePreview));
 
 	// Check if Add Image button should be enabled
 	$: isImageUploadDisabled = (() => {
@@ -271,6 +289,136 @@
 			addToast({ type: 'error', message: 'Failed to add question. Please try again.' });
 		}
 	}
+
+	function hasAnswer(i) {
+		return [i.answer, i.answers].flat().some((v) => String(v ?? '').trim() !== '');
+	}
+
+	function cloneAnswer(value) {
+		return Array.isArray(value) ? [...value] : value;
+	}
+
+	function previewFor(entryItem) {
+		if (entryItem.file instanceof Blob) return URL.createObjectURL(entryItem.file);
+		return typeof entryItem.file === 'string' ? entryItem.file : entryItem.src || '';
+	}
+
+	function revokePreview(entry) {
+		if (entry.preview?.startsWith('blob:')) URL.revokeObjectURL(entry.preview);
+	}
+
+	function answerSummary(entryItem) {
+		const answer = entryItem.answer;
+		return Array.isArray(answer) ? answer.filter(Boolean).join(', ') : answer;
+	}
+
+	// Keep the chosen answer mode so consecutive multiple-choice questions need no re-setup
+	function resetItemAfterQueue() {
+		const mode = item.answer_type ?? 'single';
+		item = {
+			answer_type: mode,
+			answerType: item.answerType,
+			answer: mode === 'single' ? '' : ['', ''],
+			...(mode === 'multi-answer' && { numRequired: item.numRequired ?? 1 }),
+			...(mode === 'multiple-choice' && { numRequired: 1, correctAnswerIndex: 0 })
+		};
+	}
+
+	function addToBatch(kind) {
+		if (kind === 'question' && (item.question ?? '').trim() === '') {
+			addToast({ type: 'error', message: 'Please enter a question.' });
+			return;
+		}
+		if (!hasAnswer(item)) {
+			addToast({ type: 'error', message: 'Please enter an answer.' });
+			return;
+		}
+		if (kind === 'image' && !item.src && !item.file) {
+			addToast({ type: 'error', message: 'Please add an image.' });
+			return;
+		}
+
+		const entryItem = {
+			...item,
+			answer: cloneAnswer(item.answer),
+			answers: cloneAnswer(item.answers),
+			category: $quiz.collection?.category || '',
+			answerType: item.answerType || AnswerType.SINGLE,
+			questionType: kind === 'image' ? QuestionType.IMAGE : QuestionType.TEXT
+		};
+		if (kind === 'question') {
+			delete entryItem.file;
+			delete entryItem.src;
+		}
+
+		batch = [
+			...batch,
+			{
+				id: crypto.randomUUID(),
+				kind,
+				item: entryItem,
+				preview: kind === 'image' ? previewFor(entryItem) : ''
+			}
+		];
+
+		resetItemAfterQueue();
+		if (kind === 'image') {
+			imageSuggestions = [];
+			searchTerm = '';
+			fileUploadComponent?.clearImage();
+		}
+		setTimeout(
+			() => focusQuestionInput(kind === 'image' ? 'image-answer-input' : 'question-input-question'),
+			100
+		);
+	}
+
+	function removeFromBatch(id) {
+		const entry = batch.find((e) => e.id === id);
+		if (entry) revokePreview(entry);
+		batch = batch.filter((e) => e.id !== id);
+		const { [id]: _removed, ...rest } = batchErrors;
+		batchErrors = rest;
+	}
+
+	function clearBatch() {
+		batch.forEach(revokePreview);
+		batch = [];
+		batchErrors = {};
+		batchNotice = '';
+	}
+
+	async function submitBatch() {
+		if (!batch.length || isSubmittingBatch) return;
+		const collectionId = $quiz.collection?.id;
+		isSubmittingBatch = true;
+		batchErrors = {};
+		batchNotice = '';
+
+		const results = await uploadBatch(batch, (result, status) => {
+			if (status) {
+				batchNotice = status;
+				return;
+			}
+			batchNotice = '';
+			if (!result.ok) batchErrors = { ...batchErrors, [result.id]: result.error };
+		});
+
+		const succeeded = new Set(results.filter((r) => r.ok).map((r) => r.id));
+		batch.filter((e) => succeeded.has(e.id)).forEach(revokePreview);
+		batch = batch.filter((e) => !succeeded.has(e.id));
+		isSubmittingBatch = false;
+
+		const failed = results.length - succeeded.size;
+		addToast({
+			type: failed ? 'warning' : 'success',
+			message: failed
+				? `Added ${succeeded.size} of ${results.length}. ${failed} failed and stayed in the batch.`
+				: `Added ${succeeded.size} item${succeeded.size === 1 ? '' : 's'}!`
+		});
+
+		if (collectionId) await quiz.loadCards(collectionId);
+	}
 </script>
 
 <div class="question-type-form w-100 px-2">
@@ -360,6 +508,14 @@
 				>
 					Add Image
 				</button>
+				<button
+					type="button"
+					class="btn btn-outline-primary mt-2 ms-2"
+					disabled={isImageUploadDisabled}
+					on:click={() => addToBatch('image')}
+				>
+					Add to batch
+				</button>
 			</form>
 		{:else if questionType === 'Audio'}
 			<form on:submit|preventDefault={handleAudioUpload}>
@@ -390,9 +546,72 @@
 				</div>
 				<AnswerInput bind:item idPrefix="answer-question" />
 				<button type="submit" class="btn btn-success mt-2">Add Question</button>
+				<button
+					type="button"
+					class="btn btn-outline-primary mt-2 ms-2"
+					on:click={() => addToBatch('question')}
+				>
+					Add to batch
+				</button>
 			</form>
 		{/if}
 	</div>
+
+	{#if batch.length}
+		<div class="batch-panel mt-3 p-3">
+			<div class="d-flex justify-content-between align-items-center mb-2">
+				<strong>Batch ({batch.length})</strong>
+				<div class="d-flex gap-2">
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						disabled={isSubmittingBatch}
+						on:click={clearBatch}
+					>
+						Clear
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm btn-success"
+						disabled={isSubmittingBatch}
+						on:click={submitBatch}
+					>
+						{isSubmittingBatch ? 'Submitting…' : `Submit all (${batch.length})`}
+					</button>
+				</div>
+			</div>
+			{#if batchNotice}
+				<div class="text-muted small mb-2">{batchNotice}</div>
+			{/if}
+			<ul class="list-unstyled mb-0">
+				{#each batch as entry (entry.id)}
+					<li class="batch-entry d-flex align-items-center gap-2 py-2">
+						{#if entry.preview}
+							<img class="batch-preview" src={entry.preview} alt="" />
+						{/if}
+						<div class="flex-grow-1">
+							{#if entry.item.question}
+								<div class="fw-semibold">{entry.item.question}</div>
+							{/if}
+							<div class="text-muted small">{answerSummary(entry.item)}</div>
+							{#if batchErrors[entry.id]}
+								<div class="text-danger small">Failed: {batchErrors[entry.id]}</div>
+							{/if}
+						</div>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-danger"
+							title="Remove from batch"
+							disabled={isSubmittingBatch}
+							on:click={() => removeFromBatch(entry.id)}
+						>
+							<Fa icon={faTrashCan} />
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -497,5 +716,22 @@
 		margin-bottom: 8px;
 		display: block;
 		color: #495057;
+	}
+
+	.batch-panel {
+		background: #f8f9fa;
+		border: 1px solid #e9ecef;
+		border-radius: 8px;
+	}
+
+	.batch-entry + .batch-entry {
+		border-top: 1px solid #e9ecef;
+	}
+
+	.batch-preview {
+		width: 48px;
+		height: 48px;
+		object-fit: cover;
+		border-radius: 4px;
 	}
 </style>

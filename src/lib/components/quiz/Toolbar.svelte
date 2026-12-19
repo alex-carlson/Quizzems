@@ -5,18 +5,14 @@
 		faEye,
 		faExpand,
 		faCompress,
-		faPencil,
 		faTableColumns
 	} from '@fortawesome/free-solid-svg-icons';
 
 	import { quiz } from '$store/quiz.js';
-	import { goto } from '$app/navigation';
-	import { get } from 'svelte/store';
 
 	$: cards = $quiz.cards || [];
 	$: columns = $quiz.columns ?? 1;
 	$: isFullscreen = $quiz.isFullscreen;
-	$: showEditButton = $quiz.canEditCollection;
 	$: areAnyCardsRevealed = cards.some((card) => card?.revealed);
 
 	function toggleRevealAll() {
@@ -26,10 +22,6 @@
 				revealed: !areAnyCardsRevealed
 			}))
 		);
-	}
-
-	function editCollection() {
-		goto(`/upload?collectionId=${get(quiz).collectionId}`);
 	}
 
 	function goFullscreen() {
@@ -85,9 +77,4 @@
 	<button on:click={toggleFullscreen} title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}>
 		<Fa icon={isFullscreen ? faCompress : faExpand} />
 	</button>
-	{#if showEditButton}
-		<button on:click={editCollection} title="Edit this quiz">
-			<Fa icon={faPencil} />
-		</button>
-	{/if}
 </div>

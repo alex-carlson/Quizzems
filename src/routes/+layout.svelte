@@ -34,11 +34,15 @@
 	<meta property="og:site_name" content={meta.siteName} />
 	<meta property="og:url" content={meta.url} />
 	<meta property="og:image" content={meta.image} />
+	{#if meta.imageAlt}
+		<meta property="og:image:alt" content={meta.imageAlt} />
+		<meta name="twitter:image:alt" content={meta.imageAlt} />
+	{/if}
 	{#if meta.imageWidth && meta.imageHeight}
 		<meta property="og:image:width" content={meta.imageWidth} />
 		<meta property="og:image:height" content={meta.imageHeight} />
 	{/if}
-	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:card" content={meta.twitterCard} />
 	<meta name="twitter:title" content={meta.title} />
 	<meta name="twitter:description" content={meta.description} />
 	<meta name="twitter:image" content={meta.image} />

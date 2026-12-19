@@ -13653,7 +13653,8 @@ header ul li.user-tab a .profile-picture img {
   flex: 1 1 0;
   margin-right: 0;
 }
-.nav .nav-item a {
+.nav .nav-item a,
+.nav .nav-item button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -13670,7 +13671,9 @@ header ul li.user-tab a .profile-picture img {
   transition: background 0.2s, color 0.2s;
   cursor: pointer;
 }
-.nav .nav-item a:hover, .nav .nav-item a.active {
+.nav .nav-item a:hover, .nav .nav-item a.active,
+.nav .nav-item button:hover,
+.nav .nav-item button.active {
   background: #fff;
   color: var(--bg-color);
   border-color: #bdbdbd #bdbdbd #fff #bdbdbd;

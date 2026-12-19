@@ -13,7 +13,7 @@
 	export let loading = 'lazy';
 	export let className = '';
 	export let placeholder = 'blur';
-	export let priority = true;
+	export let priority = false;
 	export let objectFit = 'contain';
 
 	// original image URL
@@ -38,6 +38,7 @@
 			{width}
 			{height}
 			loading={priority ? 'eager' : loading}
+			decoding="async"
 			on:load={handleLoad}
 			on:error={handleError}
 			style="width:100%;height:100%;object-fit:{objectFit};"

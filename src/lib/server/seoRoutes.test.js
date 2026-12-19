@@ -1,8 +1,15 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { load as loadQuiz } from '../../routes/quiz/[author_slug]/[slug]/+page.server.js';
 import { load as loadAuthor } from '../../routes/author/[author_slug]/+page.server.js';
 import { load as loadTag } from '../../routes/tags/[tag]/+page.server.js';
+import { fitDescription, quizTitle } from './seo.js';
 import { sitemapEntries } from './sitemap.js';
+
+const setHeaders = vi.fn();
+
+beforeEach(() => {
+	setHeaders.mockClear();
+});
 
 afterEach(() => {
 	vi.unstubAllEnvs();
@@ -38,6 +45,7 @@ describe('tag route', () => {
 		const { meta } = await loadTag({
 			fetch,
 			params: { tag: 'movies' },
+			setHeaders,
 			url: new URL('https://quizzems.com/tags/movies')
 		});
 
@@ -66,6 +74,7 @@ describe('author route', () => {
 		const result = await loadAuthor({
 			fetch,
 			params: { author_slug: 'author' },
+			setHeaders,
 			url: new URL('https://quizzems.com/author/author')
 		});
 
@@ -94,6 +103,7 @@ describe('author route', () => {
 				loadAuthor({
 					fetch,
 					params: { author_slug: 'author' },
+					setHeaders,
 					url: new URL('https://quizzems.com/author/author')
 				})
 			).rejects.toMatchObject({ status: 502 });
@@ -110,12 +120,59 @@ describe('quiz route SEO responses', () => {
 		const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
 
 		await expect(
+			// @ts-expect-error The load function only uses these event fields.
 			loadQuiz({
 				fetch,
 				params: { author_slug: 'missing-author', slug: 'missing-quiz' },
+				setHeaders,
 				url: new URL('https://quizzems.com/quiz/missing-author/missing-quiz')
 			})
 		).rejects.toMatchObject({ status: 404 });
 		expect(fetch).toHaveBeenCalledOnce();
+		expect(setHeaders).not.toHaveBeenCalled();
+	});
+
+	it('leads the title with the quiz name and caches the public page', async () => {
+		vi.stubEnv('VITE_API_URL', 'https://api.example.test');
+		const fetch = vi
+			.fn()
+			.mockResolvedValueOnce(Response.json({ public_id: 7, username: 'Author' }))
+			.mockResolvedValueOnce(Response.json({ id: 3 }))
+			.mockResolvedValueOnce(
+				Response.json({ id: 3, category: '90s Movies', thumbnail_url: '/thumb.jpg' })
+			)
+			.mockResolvedValueOnce(Response.json([{ question: 'Q1?' }, { question: 'Q2?' }]));
+
+		// @ts-expect-error The load function only uses these event fields.
+		const { meta } = await loadQuiz({
+			fetch,
+			params: { author_slug: 'author', slug: '90s-movies' },
+			setHeaders,
+			url: new URL('https://quizzems.com/quiz/author/90s-movies')
+		});
+
+		expect(meta.title).toBe('90s Movies Trivia Quiz | Quizzems');
+		expect(meta.description).toContain('2 questions');
+		expect(meta.description.length).toBeGreaterThanOrEqual(120);
+		expect(meta.description.length).toBeLessThanOrEqual(160);
+		expect(meta.twitterCard).toBe('summary');
+		expect(setHeaders).toHaveBeenCalledWith({
+			'cache-control': expect.stringContaining('s-maxage=300')
+		});
+	});
+});
+
+describe('meta helpers', () => {
+	it('keeps descriptions within 120-160 characters', () => {
+		const fallback = 'x'.repeat(130);
+		expect(fitDescription('word '.repeat(80), fallback).length).toBeLessThanOrEqual(160);
+		expect(fitDescription('word '.repeat(80), fallback)).toMatch(/…$/);
+		expect(fitDescription('Short blurb', fallback)).toBe('Short blurb. Free to play on Quizzems.');
+		expect(fitDescription('   ', fallback)).toBe(fallback);
+	});
+
+	it('does not repeat quiz or trivia in titles', () => {
+		expect(quizTitle('Capitals')).toBe('Capitals Trivia Quiz | Quizzems');
+		expect(quizTitle('Movie Trivia')).toBe('Movie Trivia | Quizzems');
 	});
 });

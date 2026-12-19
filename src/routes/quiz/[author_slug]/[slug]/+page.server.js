@@ -3,9 +3,17 @@ export const prerender = false;
 
 import { error } from '@sveltejs/kit';
 import { fetchPublicApi, getPublicApiStatus } from '$lib/server/publicApi.js';
-import { absoluteSiteUrl, breadcrumbJsonLd, pageCanonical, pageMeta } from '$lib/server/seo.js';
+import { cachePublicPage } from '$lib/server/cache.js';
+import {
+	absoluteSiteUrl,
+	breadcrumbJsonLd,
+	fitDescription,
+	pageCanonical,
+	pageMeta,
+	quizTitle
+} from '$lib/server/seo.js';
 
-export const load = async ({ fetch, params, url }) => {
+export const load = async ({ fetch, params, url, setHeaders }) => {
 	const { author_slug, slug } = params;
 
 	if (!author_slug || !slug) {
@@ -33,6 +41,7 @@ export const load = async ({ fetch, params, url }) => {
 		if (!collection || collection.private === true) throw error(404, 'Quiz not found.');
 		const score = getScoreByQuizId(author.quizzes_completed ?? [], collectionId);
 		let seoQuestions = [];
+		let questionCount = 0;
 		try {
 			const items = await fetchPublicApi(
 				fetch,
@@ -40,6 +49,7 @@ export const load = async ({ fetch, params, url }) => {
 			);
 			const cards = Array.isArray(items) ? items : items?.data;
 			if (Array.isArray(cards)) {
+				questionCount = cards.length;
 				seoQuestions = cards
 					.map((card) => card?.question)
 					.filter((question) => typeof question === 'string' && question.trim())
@@ -49,10 +59,12 @@ export const load = async ({ fetch, params, url }) => {
 			console.error(`Failed to load sample questions for quiz ${collectionId}:`, cause);
 		}
 		const canonical = pageCanonical(url);
-		const title = `${collection.category || 'Trivia Quiz'} by ${author.username} | Quizzems`;
-		const description =
-			collection.description ||
-			`Play the ${collection.category} trivia quiz by ${author.username} on Quizzems.`;
+		const quizName = collection.category || 'Trivia';
+		const title = quizTitle(quizName);
+		const description = fitDescription(
+			collection.description,
+			`Play ${quizName}, a free trivia quiz by ${author.username}${questionCount ? ` with ${questionCount} questions` : ''}. Test your knowledge and challenge friends on Quizzems.`
+		);
 		const hasThumbnail = Boolean(collection.thumbnail_url);
 		const image = hasThumbnail
 			? new URL(collection.thumbnail_url, 'https://quizzems.com').href
@@ -71,8 +83,11 @@ export const load = async ({ fetch, params, url }) => {
 				title,
 				description,
 				image,
-				// Quiz thumbnails have unknown dimensions, so only the default image declares them.
-				...(hasThumbnail ? { imageWidth: undefined, imageHeight: undefined } : {}),
+				imageAlt: `${quizName} trivia quiz thumbnail`,
+				// Quiz thumbnails have unknown dimensions and are usually square, so use a compact card.
+				...(hasThumbnail
+					? { imageWidth: undefined, imageHeight: undefined, twitterCard: 'summary' }
+					: {}),
 				jsonLd: [
 					breadcrumbJsonLd([
 						{ name: 'Home', path: '/' },
@@ -109,6 +124,7 @@ export const load = async ({ fetch, params, url }) => {
 			})
 		};
 
+		cachePublicPage(setHeaders);
 		return result;
 	} catch (cause) {
 		const status = getPublicApiStatus(cause);

@@ -2,6 +2,7 @@
 	import { createEventDispatcher } from 'svelte';
 	import Cropper from './Cropper.svelte';
 	import Drawing from './Drawing.svelte';
+	import FileUpload from './FileUpload.svelte';
 	import AnswerInput from '../components/AnswerInput.svelte';
 	import { QuestionType, AnswerType, isValidAnswerType } from '$lib/types/enums';
 	import { Fa } from 'svelte-fa';
@@ -29,6 +30,8 @@
 	let isDragging = false; // Track drag state
 	let cropperComponent; // Reference to Cropper component
 	let drawingComponent; // Reference to Drawing component
+	let imageReplacer; // Reference to the add/replace image FileUpload
+	let isUploadingImage = false;
 	const dispatch = createEventDispatcher();
 	$: quizCollection = $quiz.collection;
 
@@ -239,6 +242,8 @@
 		return (
 			questionType === QuestionType.TEXT ||
 			questionType === 'question' ||
+			// A text question that gained an image keeps its editable question
+			(!itemToCheck.audio && String(itemToCheck.question ?? '').trim() !== '') ||
 			(!itemToCheck.image && !itemToCheck.audio && !itemToCheck.url && !itemToCheck.thumbnail && itemToCheck.question !== undefined)
 		);
 	}
@@ -247,6 +252,13 @@
 		if (!itemToCheck) return false;
 		const questionType = String(itemToCheck.questionType ?? '').toLowerCase();
 		return questionType === QuestionType.AUDIO || questionType === 'audio' || itemToCheck.audio != null;
+	}
+
+	function isImageCard(itemToCheck) {
+		if (!itemToCheck) return false;
+		const questionType = String(itemToCheck.questionType ?? '').toLowerCase();
+		if (questionType) return questionType === QuestionType.IMAGE;
+		return !isAudioCard(itemToCheck) && !isQuestionCard(itemToCheck);
 	}
 
 	async function uploadChangedImage(file, fileName = null) {
@@ -270,7 +282,10 @@
 				// Flag this as an update operation
 				isUpdate: true,
 				// Include type information
-				questionType: item.questionType || QuestionType.IMAGE,
+				questionType:
+					item.questionType ||
+					item.question_type ||
+					(item.question ? QuestionType.TEXT : QuestionType.IMAGE),
 				answerType: item.answer_type || AnswerType.SINGLE
 			};
 
@@ -278,6 +293,9 @@
 
 			// Upload the new image with existing item ID for validation - use a new UUID but include update flags
 			const result = await uploadData(tempItem, item.id, false);
+
+			// uploadData already toasted the failure
+			if (result instanceof Error) return;
 
 			if (result && Array.isArray(result) && result.length > 0 && result[0]?.items) {
 				// Use the server's returned updated item as the source of truth
@@ -318,6 +336,17 @@
 				type: 'error',
 				message: 'Failed to update image. Please try again.'
 			});
+		}
+	}
+
+	async function onReplaceImage(event) {
+		const source = event.detail;
+		isUploadingImage = true;
+		try {
+			await uploadChangedImage(source, typeof source === 'string' ? null : source.name);
+		} finally {
+			isUploadingImage = false;
+			imageReplacer?.clearImage();
 		}
 	}
 
@@ -419,6 +448,7 @@
 >
 	{#if editableItemId === item.id && item.id != null}
 		<div class="editing">
+			<div class="edit-fields">
 			{#if item.image || item.url}
 				{#if !isCropping && !isDrawing}
 					<img src={item.url || item.image} alt="To crop" class="border" />
@@ -449,6 +479,15 @@
 						/>
 					</div>
 				{/if}
+			{/if}
+			{#if !isCropping && !isDrawing && isImageCard(item)}
+				<div class="form-group mb-3">
+					<span class="mb-1">{item.image || item.url ? 'Replace image' : 'Add image'}</span>
+					{#if isUploadingImage}
+						<small class="text-muted mb-1">Uploading…</small>
+					{/if}
+					<FileUpload bind:this={imageReplacer} on:uploadImage={onReplaceImage} />
+				</div>
 			{/if}
 			{#if isQuestionCard(item)}
 				<div class="form-group mb-3">
@@ -491,12 +530,13 @@
 					class="form-control"
 				/>
 			</div>
+			</div>
 			{#if !isCropping && !isDrawing}
-				<div class="edit-actions d-flex gap-2">
-					<button class="btn btn-success" on:click={saveEditHandler}
+				<div class="action-buttons">
+					<button class="btn btn-outline-success btn-sm" on:click={saveEditHandler}
 						><Fa icon={faFloppyDisk} /></button
 					>
-					<button class="btn btn-danger" on:click={(editableItemId = null)}
+					<button class="btn btn-outline-danger btn-sm" on:click={() => (editableItemId = null)}
 						><Fa icon={faBan} /></button
 					>
 				</div>
@@ -596,11 +636,18 @@
 
 	.editing {
 		display: flex;
-		flex-direction: column;
 		width: 100%;
 		gap: 1rem;
 		margin-bottom: 2rem;
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+	}
+
+	.edit-fields {
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 auto;
+		min-width: 0;
+		gap: 1rem;
 	}
 
 	.image-section img {
@@ -754,33 +801,8 @@
 		color: white;
 	}
 
-	.btn-success {
-		background-color: #28a745;
-		color: white;
-		border: 1px solid #28a745;
-		font-weight: 500;
-	}
-
-	.btn-success:hover {
-		background-color: #218838;
-		border-color: #1e7e34;
-		color: white;
-	}
-
-	.btn-danger {
-		background-color: #dc3545;
-		color: white;
-		border: 1px solid #dc3545;
-		font-weight: 500;
-	}
-
-	.btn-danger:hover {
-		background-color: #c82333;
-		border-color: #bd2130;
-		color: white;
-	}
-
 	@media (max-width: 768px) {
+		.editing,
 		.item-display {
 			flex-direction: column;
 			gap: 1rem;

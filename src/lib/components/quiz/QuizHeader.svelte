@@ -12,12 +12,19 @@
 	{#if thumbnails?.length}
 		<div class="thumbnails mb-3 d-flex flex-wrap gap-2 align-items-start justify-content-center">
 			{#each thumbnails as src}
-				<img {src} alt={collectionName} class="img-fluid" style="max-width: 150px; height: auto; object-fit: contain;" />
+				<img {src} alt={collectionName} class="img-fluid" loading="lazy" decoding="async" style="max-width: 150px; height: auto; object-fit: contain;" />
 			{/each}
 		</div>
 	{:else if thumbnail}
 		<div class="thumbnail mb-3">
-			<img src={thumbnail} alt={collectionName} class="img-fluid" />
+			<img
+				src={thumbnail}
+				alt={collectionName}
+				class="img-fluid"
+				width="288"
+				height="288"
+				fetchpriority="high"
+			/>
 		</div>
 	{/if}
 	<div class="details">

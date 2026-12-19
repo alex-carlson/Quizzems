@@ -159,6 +159,7 @@ export async function uploadData(item, uuid = uuidv4(), forceJpg = false) {
     if (typeof item.file === 'string') {
         return handleUpload(async () => {
             const data = addUserAuthToData({
+                id: item.id || uuid,
                 uuid,
                 url: item.file,
                 forceJpeg: forceJpg,
@@ -176,7 +177,7 @@ export async function uploadData(item, uuid = uuidv4(), forceJpg = false) {
                 isUpdate: item.isUpdate,
             }, usr, item.category);
             return await apiFetch('/items/upload-url', 'POST', data, false, true);
-        }, 'Error uploading URL data', undefined);
+            }, 'Error uploading URL data', undefined);
     }
 
     // Validate that file is actually a File or Blob object
@@ -191,7 +192,7 @@ export async function uploadData(item, uuid = uuidv4(), forceJpg = false) {
         formData.append('uuid', uuid);
         formData.append('file', item.file);
         formData.append('forceJpeg', forceJpg.toString());
-        formData.append('answer', item.answer || '');
+        formData.append('answer', Array.isArray(item.answer) ? JSON.stringify(item.answer) : item.answer || '');
         addUserAuthToFormData(formData, usr, item.category);
 
         if (item.question) {
@@ -279,6 +280,152 @@ export async function uploadQuestion(data) {
 
         return await apiFetch('/items/add-question', 'POST', questionData);
     }, 'Error uploading question data', undefined);
+}
+
+export type BatchEntry = {
+    id: string;
+    kind: 'image' | 'question';
+    item: Record<string, any>;
+};
+
+export type BatchResult = { id: string; ok: boolean; error?: string };
+
+// Mirrors the backend limits for POST /items/batch
+const MAX_BATCH_ITEMS = 50;
+const MAX_BATCH_BYTES = 90 * 1024 * 1024; // server cap is 100MB total
+const RATE_LIMIT_FALLBACK_SECONDS = 15;
+const MAX_RATE_LIMIT_RETRIES = 3;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function entryBytes(entry: BatchEntry) {
+    return entry.item.file instanceof Blob ? entry.item.file.size : 0;
+}
+
+function chunkEntries(entries: BatchEntry[]) {
+    const chunks: BatchEntry[][] = [];
+    let current: BatchEntry[] = [];
+    let bytes = 0;
+
+    for (const entry of entries) {
+        const size = entryBytes(entry);
+        if (current.length && (current.length >= MAX_BATCH_ITEMS || bytes + size > MAX_BATCH_BYTES)) {
+            chunks.push(current);
+            current = [];
+            bytes = 0;
+        }
+        current.push(entry);
+        bytes += size;
+    }
+    if (current.length) chunks.push(current);
+    return chunks;
+}
+
+function buildBatchRequest(chunk: BatchEntry[]) {
+    const formData = new FormData();
+    const category = chunk[0].item.category;
+
+    const items = chunk.map((entry, index) => {
+        const { item } = entry;
+        const payloadItem: Record<string, any> = {
+            id: entry.id,
+            questionType: item.questionType,
+            answerType: item.answerType || 'single',
+            // Always an array so the server never JSON-parses a plain-text answer
+            answer: Array.isArray(item.answer) ? item.answer : [item.answer ?? '']
+        };
+        if (item.question) payloadItem.question = item.question;
+        const supplemental = item.supplemental_text || item.supplemental;
+        if (supplemental) payloadItem.supplemental = supplemental;
+        if (item.extra) payloadItem.extra = item.extra;
+        if (item.numRequired != null) payloadItem.numRequired = item.numRequired;
+        if (item.correctAnswerIndex != null) payloadItem.correctAnswerIndex = item.correctAnswerIndex;
+        if (item.type) payloadItem.type = item.type;
+
+        if (item.file instanceof Blob) {
+            const field = `file-${index}`;
+            formData.append(field, item.file, (item.file as File).name || field);
+            payloadItem.imageField = field;
+        } else if (typeof item.file === 'string' || item.src) {
+            // The server downloads remote images itself
+            payloadItem.url = typeof item.file === 'string' ? item.file : item.src;
+        }
+        return payloadItem;
+    });
+
+    formData.append('payload', JSON.stringify({ category, items }));
+    return formData;
+}
+
+function describeFailure(error: any) {
+    return error?.message || 'Upload failed';
+}
+
+async function submitChunk(chunk: BatchEntry[], onStatus: (status: string) => void) {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            return await apiFetch('/items/batch', 'POST', buildBatchRequest(chunk) as never, true);
+        } catch (error: any) {
+            if (error?.status === 429 && attempt < MAX_RATE_LIMIT_RETRIES) {
+                const seconds = error.retryAfter ?? RATE_LIMIT_FALLBACK_SECONDS;
+                onStatus(`Rate limited, retrying in ${seconds}s…`);
+                await sleep(seconds * 1000);
+                continue;
+            }
+            throw error;
+        }
+    }
+}
+
+// Maps a batch response (a 201, or the body of a 400/500 error) onto one result per entry.
+function resultsFromBody(chunk: BatchEntry[], body: any, fallbackError: string): BatchResult[] {
+    const added = new Set<string>(body?.added ?? []);
+    const failedById = new Map<string, string>();
+    const failedByIndex = new Map<number, string>();
+    for (const f of body?.failed ?? []) {
+        if (f.id != null) failedById.set(String(f.id), f.error);
+        if (typeof f.index === 'number') failedByIndex.set(f.index, f.error);
+    }
+
+    return chunk.map((entry, index) => {
+        if (added.has(entry.id)) return { id: entry.id, ok: true };
+        return {
+            id: entry.id,
+            ok: false,
+            error: failedById.get(entry.id) ?? failedByIndex.get(index) ?? fallbackError
+        };
+    });
+}
+
+// Sends entries to POST /items/batch in chunks. Chunks go one after another because the
+// server appends to the collection's item list, so concurrent batches would overwrite
+// each other. Entries are returned with a per-item outcome; nothing here throws.
+export async function uploadBatch(
+    entries: BatchEntry[],
+    onProgress: (result: BatchResult, status?: string) => void = () => { }
+): Promise<BatchResult[]> {
+    const results: BatchResult[] = [];
+
+    for (const chunk of chunkEntries(entries)) {
+        let chunkResults: BatchResult[];
+
+        try {
+            const body = await submitChunk(chunk, (status) =>
+                onProgress({ id: chunk[0].id, ok: false }, status)
+            );
+            chunkResults = resultsFromBody(chunk, body, 'No result returned for this item');
+        } catch (error: any) {
+            // Error bodies still carry per-item results when some items were rejected or saved
+            chunkResults = resultsFromBody(chunk, error?.body, describeFailure(error));
+        }
+
+        for (const result of chunkResults) {
+            results.push(result);
+            onProgress(result);
+        }
+    }
+
+    return results;
 }
 
 export async function uploadThumbnail(data, category) {

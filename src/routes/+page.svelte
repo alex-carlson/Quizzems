@@ -8,8 +8,8 @@
 <div class="image-section py-3">
 	<div class="image-content my-3 container text-center">
 		<img class="my-2" src="/logo_yellow.webp" alt="Quizzems Logo" fetchpriority="high" />
-		<h1 class="h4 pt-4">
-			Free bar trivia quizzes: {data.cardCount} questions across {data.collectionCount} quizzes!
+		<h1 class="h4 pt-4 ">
+			New quizzes all the time! {data.cardCount} questions across {data.collectionCount} quizzes!
 		</h1>
 	</div>
 	<div class="hero-discovery container pb-4">

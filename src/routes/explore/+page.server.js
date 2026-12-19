@@ -5,7 +5,7 @@ export async function load({ fetch, url }) {
 	const meta = pageMeta(url, {
 		title: 'Explore Trivia Quizzes | Quizzems',
 		description:
-			'Discover and practice free trivia quizzes across a variety of topics on Quizzems.',
+			'Discover and practice free trivia quizzes across a variety of topics on Quizzems. Browse the newest quizzes, filter by topic, and play with friends.',
 		jsonLd: breadcrumbJsonLd([
 			{ name: 'Home', path: '/' },
 			{ name: 'Explore', path: '/explore' }

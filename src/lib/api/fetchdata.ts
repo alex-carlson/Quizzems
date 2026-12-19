@@ -50,7 +50,18 @@ export async function apiFetch(endpoint, method = 'GET', body: unknown = null, i
             statusText: response.statusText,
             url
         });
-        throw new Error(`${method} ${endpoint} failed: ${response.statusText}`);
+        const error = new Error(`${method} ${endpoint} failed: ${response.statusText}`) as Error & {
+            status?: number;
+            retryAfter?: number;
+            body?: any;
+        };
+        error.status = response.status;
+        // Error bodies can carry per-item results (e.g. partial batch failures)
+        error.body = await response.json().catch(() => undefined);
+        if (error.body?.error) error.message = error.body.error;
+        const retryAfter = Number(response.headers.get('Retry-After'));
+        if (retryAfter > 0) error.retryAfter = retryAfter;
+        throw error;
     }
 
     const result = await response.json();
